@@ -1,0 +1,1060 @@
+/* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
+using System;
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Globalization;
+using System.Reflection;
+using System.Text.Json.Nodes;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Shapes;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using Avalonia.Markup.Xaml;
+using Avalonia.Media;
+using Avalonia.Threading;
+using SiaBlank.Services;
+
+namespace SiaBlank;
+
+public partial class MainWindow : Window
+{
+    private const string ProgramId = "SiaBlank";
+
+    private static readonly (string Button, string Id)[] ThemeButtons =
+    {
+        ("ThemeLumaButton", "luma-1"),
+        ("ThemeVectraButton", "vectra-9"),
+        ("ThemeKiberButton", "kiber-7"),
+        ("ThemeQubitButton", "qubit-11"),
+    };
+
+    private static string AppVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
+
+    private int _iconSize = 48;
+    private SettingsWindow? _settingsWindow;
+    private const string MaxIconGeometry = "M5 5h14v14H5z";
+    private const string RestoreIconGeometry = "M9 9h10v10H9z M5 15V5h10";
+
+    private readonly DateTime _startedAt = DateTime.Now;
+    private readonly PipeServer _pipe;
+    private readonly DispatcherTimer _pipePulseTimer;
+    private int _pipeCommandCount;
+    private int _pipeConnections;
+    private bool _pipeActive;
+    private string _pipeLastCommand = "";
+
+    public Localizer Loc => Localizer.Instance;
+    public ObservableCollection<LocalizedOption> Select1Options { get; } = new()
+    {
+        new("select.1.a"), new("select.1.b"), new("select.1.c"),
+    };
+    public ObservableCollection<LocalizedOption> Select2Options { get; } = new()
+    {
+        new("select.2.a"), new("select.2.b"), new("select.2.c"),
+    };
+    public ObservableCollection<LocalizedOption> Select3Options { get; } = new()
+    {
+        new("select.3.a"), new("select.3.b"), new("select.3.c"),
+    };
+
+    public MainWindow()
+    {
+        AvaloniaXamlLoader.Load(this);
+        DataContext = this;
+        Txt("VersionText")!.Text = $"v{AppVersion} · debug";
+        ApplyIconSize();
+        UpdateActive();
+        UpdateValues();
+        ApplyAppearance();
+        RuntimeSettings.Changed += OnRuntimeSettingsChanged;
+
+        _pipePulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+        _pipePulseTimer.Tick += (_, _) =>
+        {
+            _pipePulseTimer.Stop();
+            _pipeActive = false;
+            UpdatePipeStatus();
+        };
+        _pipe = new PipeServer(RuntimeSettings.ReadPipeName());
+        _pipe.Activity += OnPipeActivity;
+        _pipe.ConnectionsChanged += OnPipeConnectionsChanged;
+        _pipe.Start(HandlePipeAsync);
+        UpdatePipeStatus();
+    }
+
+    private void UpdateActive()
+    {
+        string lang = Localizer.Instance.Language;
+        Btn("LangRuButton")!.Classes.Set("active", lang == "ru");
+        Btn("LangEnButton")!.Classes.Set("active", lang == "en");
+        Btn("LangZhButton")!.Classes.Set("active", lang == "zh");
+        UpdateThemeButtons();
+    }
+
+    private void UpdateThemeButtons()
+    {
+        string theme = ThemeManager.Current.Id;
+        foreach (var (buttonName, id) in ThemeButtons)
+        {
+            if (Btn(buttonName) is not { } button) continue;
+            var spec = ThemeManager.Find(id);
+            button.Content = spec?.DisplayName ?? "";
+            button.IsVisible = spec is not null;
+            button.Classes.Set("active", theme.Equals(id, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    private void OnLangClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string code }) SelectLanguage(code);
+    }
+
+    /// <summary>Общий вход смены языка для шапки и формы настроек.</summary>
+    public void SelectLanguage(string code)
+    {
+        if (!Localizer.Instance.HasLanguage(code)) return;
+        Localizer.Instance.SetLanguage(code);
+        RefreshOptions();
+        UpdateActive();
+        SetStatus(Loc.Format("status.lang", code.ToUpperInvariant()));
+        UpdatePipeStatus();
+    }
+
+    private void RefreshOptions()
+    {
+        foreach (var option in Select1Options) option.Refresh();
+        foreach (var option in Select2Options) option.Refresh();
+        foreach (var option in Select3Options) option.Refresh();
+    }
+
+    private void OnThemeClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id }) SelectTheme(id);
+    }
+
+    /// <summary>Общий вход смены темы для шапки и формы настроек.</summary>
+    public void SelectTheme(string id)
+    {
+        var spec = ThemeManager.Find(id);
+        if (spec is null) return;
+        ThemeManager.Apply(spec.Id);
+        UpdateActive();
+        SetStatus(Loc.Format("status.theme", ThemeManager.Current.DisplayName));
+    }
+
+    private void OnRuntimeSettingsChanged()
+    {
+        Dispatcher.UIThread.Post(ApplyAppearance);
+    }
+
+    /// <summary>Масштаб демо: размер шрифта задаёт базовый коэффициент, масштаб интерфейса — множитель.</summary>
+    public void ApplyAppearance()
+    {
+        var host = this.FindControl<LayoutTransformControl>("UiScaleHost");
+        if (host is null) return;
+        double scale = RuntimeSettings.Current.UiScale;
+        host.LayoutTransform = Math.Abs(scale - 1.0) < 0.001 ? null : new ScaleTransform(scale, scale);
+    }
+
+    private void ApplyIconSize()
+    {
+        var previewBox = this.FindControl<Viewbox>("PreviewIconBox");
+        if (previewBox is not null)
+        {
+            previewBox.Width = _iconSize;
+            previewBox.Height = _iconSize;
+        }
+        Btn("Size16Button")!.Classes.Set("primary", _iconSize == 16);
+        Btn("Size24Button")!.Classes.Set("primary", _iconSize == 24);
+        Btn("Size32Button")!.Classes.Set("primary", _iconSize == 32);
+        Btn("Size48Button")!.Classes.Set("primary", _iconSize == 48);
+    }
+
+    private void OnSizeClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string value } && int.TryParse(value, out int size))
+        {
+            _iconSize = size;
+            ApplyIconSize();
+            SetStatus(Loc.Format("status.click", $"{Loc["size.label"]}: {size} px"));
+        }
+    }
+
+    private void UpdateValues()
+    {
+        if (Btn("Size48Button") is null) return;
+        foreach (string n in new[] { "H1", "H2", "H3", "V1", "V2", "V3" })
+        {
+            var value = Sld(n + "Slider")?.Value;
+            var label = Txt(n + "Value");
+            if (value.HasValue && label is not null) label.Text = $"{Math.Round(value.Value):0}";
+        }
+    }
+
+    private void OnSliderChanged(object? sender, Avalonia.Controls.Primitives.RangeBaseValueChangedEventArgs e)
+    {
+        UpdateValues();
+    }
+
+    private void OnButtonAction(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button)
+        {
+            SetStatus(Loc.Format("status.click", button.Content?.ToString() ?? ""));
+        }
+    }
+
+    private void OnDemoAction(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string action } button)
+        {
+            string label = action == "update" ? Loc["header.update_tip"] : Loc["header.settings_tip"];
+            SetStatus(Loc.Format("status.click", label));
+        }
+    }
+
+    private void OnSettingsClick(object? sender, RoutedEventArgs e) => ShowSettings();
+
+    /// <summary>Настройки — обычная немодальная форма: только Show(), без ShowDialog().</summary>
+    public void ShowSettings()
+    {
+        if (_settingsWindow is { IsVisible: true })
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        var window = new SettingsWindow(this);
+        _settingsWindow = window;
+        window.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_settingsWindow, window)) _settingsWindow = null;
+        };
+        window.Show();
+        window.Activate();
+    }
+
+    private void OnOpenSiteClick(object? sender, RoutedEventArgs e) => OpenUrl("https://siaplc.ru");
+    private void OnOpenAuthorClick(object? sender, RoutedEventArgs e) => OpenUrl("https://vk.ru/siaplc");
+
+    private static void OpenUrl(string url)
+    {
+        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+        catch { /* ссылка не критична для работы */ }
+    }
+
+    private void SetStatus(string text)
+    {
+        if (this.FindControl<TextBlock>("StatusText") is { } status) status.Text = text;
+    }
+
+    private Button? Btn(string name) => this.FindControl<Button>(name);
+    private TextBlock? Txt(string name) => this.FindControl<TextBlock>(name);
+    private Slider? Sld(string name) => this.FindControl<Slider>(name);
+    private Path? Ico(string name) => this.FindControl<Path>(name);
+
+    protected override void OnOpened(EventArgs e)
+    {
+        base.OnOpened(e);
+        UpdateMaxIcon();
+        if (RuntimeSettings.Current.OpenMaximized) WindowState = WindowState.Maximized;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        RuntimeSettings.Changed -= OnRuntimeSettingsChanged;
+        _pipePulseTimer.Stop();
+        _pipe.Activity -= OnPipeActivity;
+        _pipe.ConnectionsChanged -= OnPipeConnectionsChanged;
+        _pipe.Dispose();
+        base.OnClosed(e);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == WindowStateProperty) UpdateMaxIcon();
+    }
+
+    private void UpdateMaxIcon()
+    {
+        if (this.FindControl<Path>("MaxIcon") is { } maxIcon)
+        {
+            maxIcon.Data = StreamGeometry.Parse(WindowState == WindowState.Maximized ? RestoreIconGeometry : MaxIconGeometry);
+        }
+    }
+
+    private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (e.ClickCount == 2)
+        {
+            ToggleMaximize();
+            return;
+        }
+        BeginMoveDrag(e);
+    }
+
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void ToggleMaximize()
+        => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    // ------------------------------------------------------------------ именованный канал \\.\pipe\sia.blank
+
+    private void OnPipeActivity(string command)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => OnPipeActivity(command));
+            return;
+        }
+
+        _pipeCommandCount++;
+        _pipeLastCommand = command;
+        _pipeActive = true;
+        _pipePulseTimer.Stop();
+        _pipePulseTimer.Start();
+        UpdatePipeStatus();
+    }
+
+    private void OnPipeConnectionsChanged(int count)
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(() => OnPipeConnectionsChanged(count));
+            return;
+        }
+
+        _pipeConnections = count;
+    }
+
+    private void UpdatePipeStatus()
+    {
+        if (this.FindControl<TextBlock>("PipeStatusText") is not { } status) return;
+        status.Text = _pipeActive && _pipeLastCommand.Length > 0
+            ? Loc.Format("pipe.status_active_fmt", _pipe.PipeName, _pipeLastCommand)
+            : Loc.Format("pipe.status_listening_fmt", _pipe.PipeName);
+        if (this.FindControl<TextBlock>("PipeCountText") is { } count)
+        {
+            count.Text = Loc.Format("pipe.command_count_fmt", _pipeCommandCount);
+        }
+        if (this.FindControl<Ellipse>("PipeDot") is { } dot)
+        {
+            dot.Classes.Set("active", _pipeActive);
+        }
+    }
+
+    private Task<JsonObject> HandlePipeAsync(JsonObject request, CancellationToken cancellationToken)
+        => OnUiAsync(() => ExecutePipeCommand(request));
+
+    private static Task<T> OnUiAsync<T>(Func<T> action)
+    {
+        if (Dispatcher.UIThread.CheckAccess())
+        {
+            return Task.FromResult(action());
+        }
+
+        var tcs = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Dispatcher.UIThread.Post(() =>
+        {
+            try
+            {
+                tcs.TrySetResult(action());
+            }
+            catch (Exception error)
+            {
+                tcs.TrySetException(error);
+            }
+        });
+        return tcs.Task;
+    }
+
+    private JsonObject ExecutePipeCommand(JsonObject request)
+    {
+        string cmd = TryString(request, "cmd").Trim().ToLowerInvariant();
+        switch (cmd)
+        {
+            case "ping":
+                return new JsonObject
+                {
+                    ["ok"] = true,
+                    ["pong"] = true,
+                    ["program"] = ProgramId,
+                    ["version"] = AppVersion,
+                    ["pid"] = Environment.ProcessId,
+                    ["pipe"] = _pipe.FullName,
+                };
+
+            case "version":
+                return new JsonObject
+                {
+                    ["ok"] = true,
+                    ["program"] = ProgramId,
+                    ["version"] = AppVersion,
+                    ["pid"] = Environment.ProcessId,
+                    ["pipe"] = _pipe.FullName,
+                };
+
+            case "state":
+            case "info":
+                return BuildPipeState();
+
+            case "show":
+            case "window":
+            {
+                var state = BuildPipeState();
+                ShowFromPipe();
+                state["shown"] = true;
+                return state;
+            }
+
+            case "set_theme":
+            case "theme":
+            {
+                string theme = Arg(request, "theme", "id", "value");
+                if (!ThemeManager.Has(theme))
+                {
+                    return ErrorState(Loc.Format("msg.unknown_theme_fmt", theme));
+                }
+                SelectTheme(theme);
+                return BuildPipeState();
+            }
+
+            case "set_language":
+            case "set_lang":
+            case "language":
+            case "lang":
+            {
+                string language = Arg(request, "language", "lang", "code", "value").ToLowerInvariant();
+                if (!Localizer.Instance.HasLanguage(language))
+                {
+                    return ErrorState(Loc.Format("msg.unknown_language_fmt", language));
+                }
+                SelectLanguage(language);
+                return BuildPipeState();
+            }
+
+            case "set_display":
+                return ApplyPipeDisplay(request);
+
+            case "set_options":
+                return ApplyPipeOptions(request);
+
+            case "set_demo":
+            case "demo":
+                return ApplyPipeDemo(request);
+
+            case "set_control":
+            case "control":
+            {
+                string name = Arg(request, "name", "control", "id");
+                if (name.Length == 0)
+                {
+                    return ErrorState(Loc.Format("msg.unknown_control_fmt", name));
+                }
+                if (!TrySetDemoControl(name, request["value"], out string error))
+                {
+                    return ErrorState(error);
+                }
+                return BuildPipeState();
+            }
+
+            case "action":
+            case "press":
+            case "click":
+            {
+                string action = Arg(request, "name", "action", "button", "value").ToLowerInvariant();
+                if (!InvokePipeAction(action, out string error))
+                {
+                    return ErrorState(error);
+                }
+                return BuildPipeState();
+            }
+
+            case "open_settings":
+            case "settings":
+            case "settings_window":
+            {
+                ShowSettings();
+                var state = BuildPipeState();
+                state["settings_open"] = _settingsWindow is { IsVisible: true };
+                return state;
+            }
+
+            case "close_settings":
+            {
+                _settingsWindow?.Close();
+                var state = BuildPipeState();
+                state["settings_open"] = _settingsWindow is { IsVisible: true };
+                return state;
+            }
+
+            default:
+                return new JsonObject
+                {
+                    ["ok"] = false,
+                    ["error"] = Loc.Format("msg.unknown_command_fmt", cmd),
+                    ["known"] = new JsonArray(
+                        "ping", "version", "state", "info", "show", "window",
+                        "set_theme", "set_language", "set_display", "set_options",
+                        "set_demo", "set_control", "action", "open_settings", "close_settings"),
+                };
+        }
+    }
+
+    private void ShowFromPipe()
+    {
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = WindowState.Normal;
+        }
+        if (!IsVisible)
+        {
+            Show();
+        }
+        Topmost = true;
+        Topmost = false;
+        Activate();
+        Focus();
+    }
+
+    private JsonObject ErrorState(string error)
+    {
+        var state = BuildPipeState();
+        state["ok"] = false;
+        state["error"] = error;
+        return state;
+    }
+
+    private JsonObject ApplyPipeDisplay(JsonObject request)
+    {
+        JsonNode? fontNode = request["fontSize"] ?? request["font_size"];
+        JsonNode? zoomNode = request["zoom"];
+        int? font = null;
+        double? zoom = null;
+
+        if (fontNode is not null)
+        {
+            if (!TryNodeInt(fontNode, out int parsedFont))
+            {
+                return ErrorState(Loc.Format("msg.invalid_value_fmt", "font_size"));
+            }
+            font = Math.Clamp(parsedFont, 14, 32);
+        }
+        if (zoomNode is not null)
+        {
+            if (!TryNodeDouble(zoomNode, out double parsedZoom))
+            {
+                return ErrorState(Loc.Format("msg.invalid_value_fmt", "zoom"));
+            }
+            zoom = Math.Clamp(Math.Round(parsedZoom / 0.05) * 0.05, 0.8, 1.4);
+        }
+        if (font.HasValue || zoom.HasValue)
+        {
+            RuntimeSettings.Update(state =>
+            {
+                if (font.HasValue) state.FontSize = font.Value;
+                if (zoom.HasValue) state.Zoom = zoom.Value;
+            });
+        }
+        return BuildPipeState();
+    }
+
+    private JsonObject ApplyPipeOptions(JsonObject request)
+    {
+        JsonNode? startNode = request["start_in_tray"] ?? request["startInTray"];
+        JsonNode? maxNode = request["open_maximized"] ?? request["openMaximized"];
+        bool? start = null;
+        bool? max = null;
+
+        if (startNode is not null)
+        {
+            if (!TryNodeBool(startNode, out bool parsedStart))
+            {
+                return ErrorState(Loc.Format("msg.invalid_value_fmt", "start_in_tray"));
+            }
+            start = parsedStart;
+        }
+        if (maxNode is not null)
+        {
+            if (!TryNodeBool(maxNode, out bool parsedMax))
+            {
+                return ErrorState(Loc.Format("msg.invalid_value_fmt", "open_maximized"));
+            }
+            max = parsedMax;
+        }
+        if (start.HasValue || max.HasValue)
+        {
+            RuntimeSettings.Update(state =>
+            {
+                if (start.HasValue) state.StartInTray = start.Value;
+                if (max.HasValue) state.OpenMaximized = max.Value;
+            });
+        }
+        return BuildPipeState();
+    }
+
+    private JsonObject ApplyPipeDemo(JsonObject request)
+    {
+        foreach (var property in request)
+        {
+            if (property.Key.Equals("cmd", StringComparison.OrdinalIgnoreCase)) continue;
+            if (property.Value is JsonObject group && IsDemoGroup(property.Key))
+            {
+                foreach (var child in group)
+                {
+                    if (!TrySetDemoControl(child.Key, child.Value, out string childError))
+                    {
+                        return ErrorState(childError);
+                    }
+                }
+                continue;
+            }
+            if (!TrySetDemoControl(property.Key, property.Value, out string error))
+            {
+                return ErrorState(error);
+            }
+        }
+        return BuildPipeState();
+    }
+
+    private static bool IsDemoGroup(string name)
+    {
+        string key = name.Trim().ToLowerInvariant();
+        return key is "inputs" or "selects" or "sliders" or "toggles" or "checks" or "demo";
+    }
+
+    private bool TrySetDemoControl(string rawName, JsonNode? node, out string error)
+    {
+        error = "";
+        string name = rawName.Trim().ToLowerInvariant();
+        switch (name)
+        {
+            case "icon_size":
+            case "iconsize":
+            case "size":
+                if (!TryNodeInt(node, out int size) || (size != 16 && size != 24 && size != 32 && size != 48))
+                {
+                    error = Loc.Format("msg.invalid_value_fmt", rawName.Trim());
+                    return false;
+                }
+                _iconSize = size;
+                ApplyIconSize();
+                SetStatus(Loc.Format("status.click", $"{Loc["size.label"]}: {size} px"));
+                return true;
+
+            case "input1":
+            case "small_input":
+                return SetInputText("SmallInput", node, rawName, out error);
+            case "input2":
+            case "normal_input":
+                return SetInputText("NormalInput", node, rawName, out error);
+            case "input3":
+            case "large_input":
+                return SetInputText("LargeInput", node, rawName, out error);
+
+            case "select1":
+            case "select_1":
+                return SetSelect("Select1", Select1Options, node, rawName, out error);
+            case "select2":
+            case "select_2":
+                return SetSelect("Select2", Select2Options, node, rawName, out error);
+            case "select3":
+            case "select_3":
+                return SetSelect("Select3", Select3Options, node, rawName, out error);
+
+            case "h1": return SetSlider("H1Slider", node, rawName, out error);
+            case "h2": return SetSlider("H2Slider", node, rawName, out error);
+            case "h3": return SetSlider("H3Slider", node, rawName, out error);
+            case "v1": return SetSlider("V1Slider", node, rawName, out error);
+            case "v2": return SetSlider("V2Slider", node, rawName, out error);
+            case "v3": return SetSlider("V3Slider", node, rawName, out error);
+
+            case "toggle1": return SetToggle("Toggle1", node, rawName, out error);
+            case "toggle2": return SetToggle("Toggle2", node, rawName, out error);
+            case "toggle3": return SetToggle("Toggle3", node, rawName, out error);
+
+            case "check1": return SetCheck("Check1", node, rawName, out error);
+            case "check2": return SetCheck("Check2", node, rawName, out error);
+            case "check3": return SetCheck("Check3", node, rawName, out error);
+
+            case "radio":
+                return SetRadio(node, rawName, out error);
+            case "radio1":
+                return SetRadioExplicit(1, node, out error);
+            case "radio2":
+                return SetRadioExplicit(2, node, out error);
+            case "radio3":
+                return SetRadioExplicit(3, node, out error);
+
+            default:
+                error = Loc.Format("msg.unknown_control_fmt", rawName.Trim());
+                return false;
+        }
+    }
+
+    private bool SetInputText(string controlName, JsonNode? node, string rawName, out string error)
+    {
+        error = "";
+        if (!TryNodeString(node, out string text))
+        {
+            error = Loc.Format("msg.invalid_value_fmt", rawName.Trim());
+            return false;
+        }
+        if (this.FindControl<TextBox>(controlName) is { } box)
+        {
+            box.SetCurrentValue(TextBox.TextProperty, text);
+        }
+        return true;
+    }
+
+    private bool SetSelect(string controlName, ObservableCollection<LocalizedOption> options, JsonNode? node, string rawName, out string error)
+    {
+        error = "";
+        var box = this.FindControl<ComboBox>(controlName);
+        if (box is null || options.Count == 0)
+        {
+            error = Loc.Format("msg.invalid_value_fmt", rawName.Trim());
+            return false;
+        }
+
+        int index = -1;
+        if (TryNodeInt(node, out int numeric))
+        {
+            if (numeric >= 0 && numeric < options.Count) index = numeric;
+        }
+        else if (TryNodeString(node, out string key))
+        {
+            string trimmed = key.Trim();
+            for (int i = 0; i < options.Count; i++)
+            {
+                if (options[i].Key.Equals(trimmed, StringComparison.OrdinalIgnoreCase))
+                {
+                    index = i;
+                    break;
+                }
+            }
+        }
+
+        if (index < 0)
+        {
+            error = Loc.Format("msg.invalid_value_fmt", rawName.Trim());
+            return false;
+        }
+        box.SelectedIndex = index;
+        return true;
+    }
+
+    private bool SetSlider(string controlName, JsonNode? node, string rawName, out string error)
+    {
+        error = "";
+        var slider = this.FindControl<Slider>(controlName);
+        if (slider is null || !TryNodeDouble(node, out double value))
+        {
+            error = Loc.Format("msg.invalid_value_fmt", rawName.Trim());
+            return false;
+        }
+        slider.Value = Math.Clamp(value, slider.Minimum, slider.Maximum);
+        UpdateValues();
+        return true;
+    }
+
+    private bool SetToggle(string controlName, JsonNode? node, string rawName, out string error)
+    {
+        error = "";
+        var toggle = this.FindControl<ToggleSwitch>(controlName);
+        if (toggle is null || !TryNodeBool(node, out bool value))
+        {
+            error = Loc.Format("msg.invalid_value_fmt", rawName.Trim());
+            return false;
+        }
+        toggle.IsChecked = value;
+        return true;
+    }
+
+    private bool SetCheck(string controlName, JsonNode? node, string rawName, out string error)
+    {
+        error = "";
+        var check = this.FindControl<CheckBox>(controlName);
+        if (check is null || !TryNodeBool(node, out bool value))
+        {
+            error = Loc.Format("msg.invalid_value_fmt", rawName.Trim());
+            return false;
+        }
+        check.IsChecked = value;
+        return true;
+    }
+
+    private bool SetRadio(JsonNode? node, string rawName, out string error)
+    {
+        error = "";
+        int index = -1;
+        if (TryNodeInt(node, out int numeric))
+        {
+            if (numeric >= 0 && numeric <= 2) index = numeric;
+        }
+        else if (TryNodeString(node, out string id))
+        {
+            string key = id.Trim().ToLowerInvariant();
+            if (key == "radio1") index = 0;
+            else if (key == "radio2") index = 1;
+            else if (key == "radio3") index = 2;
+        }
+
+        if (index < 0)
+        {
+            error = Loc.Format("msg.invalid_value_fmt", rawName.Trim());
+            return false;
+        }
+        SelectRadioIndex(index);
+        return true;
+    }
+
+    private bool SetRadioExplicit(int number, JsonNode? node, out string error)
+    {
+        error = "";
+        if (!TryNodeBool(node, out bool value))
+        {
+            error = Loc.Format("msg.invalid_value_fmt", "radio" + number);
+            return false;
+        }
+        if (value) SelectRadioIndex(number - 1);
+        return true;
+    }
+
+    private void SelectRadioIndex(int index)
+    {
+        RadioButton?[] buttons =
+        {
+            this.FindControl<RadioButton>("Radio1"),
+            this.FindControl<RadioButton>("Radio2"),
+            this.FindControl<RadioButton>("Radio3"),
+        };
+        if (index >= 0 && index < buttons.Length && buttons[index] is { } target)
+        {
+            target.IsChecked = true;
+        }
+    }
+
+    private bool InvokePipeAction(string action, out string error)
+    {
+        error = "";
+        string? key = action switch
+        {
+            "apply" => "btn.apply",
+            "cancel" => "btn.cancel",
+            "small" => "btn.small",
+            "normal" => "btn.normal",
+            "large" => "btn.large",
+            "update" => "header.update_tip",
+            _ => null,
+        };
+        if (key is null)
+        {
+            error = Loc.Format("msg.unknown_action_fmt", action);
+            return false;
+        }
+        SetStatus(Loc.Format("status.click", Loc[key]));
+        return true;
+    }
+
+    private JsonObject BuildPipeState()
+    {
+        string theme = ThemeManager.Current.Id;
+        string language = Localizer.Instance.Language;
+        var themeIds = new JsonArray();
+        foreach (var item in ThemeManager.Themes) themeIds.Add(item.Id);
+        var languageIds = new JsonArray();
+        foreach (string code in Localizer.Instance.Languages) languageIds.Add(code);
+
+        return new JsonObject
+        {
+            ["ok"] = true,
+            ["program"] = ProgramId,
+            ["version"] = AppVersion,
+            ["pid"] = Environment.ProcessId,
+            ["uptime_s"] = Math.Round((DateTime.Now - _startedAt).TotalSeconds, 1),
+            ["theme"] = theme,
+            ["theme_name"] = ThemeManager.Current.DisplayName,
+            ["themes"] = themeIds,
+            ["language"] = language,
+            ["language_name"] = Loc["lang." + language + "_tip"],
+            ["languages"] = languageIds,
+            ["font_size"] = RuntimeSettings.Current.FontSize,
+            ["zoom"] = RuntimeSettings.Current.Zoom,
+            ["ui_scale"] = Math.Round(RuntimeSettings.Current.UiScale, 2),
+            ["start_in_tray"] = RuntimeSettings.Current.StartInTray,
+            ["open_maximized"] = RuntimeSettings.Current.OpenMaximized,
+            ["settings_open"] = _settingsWindow is { IsVisible: true },
+            ["status"] = this.FindControl<TextBlock>("StatusText")?.Text ?? "",
+            ["demo"] = BuildDemoState(),
+            ["actions"] = new JsonArray("apply", "cancel", "small", "normal", "large", "update"),
+            ["icon_sizes"] = new JsonArray(16, 24, 32, 48),
+            ["pipe"] = new JsonObject
+            {
+                ["name"] = _pipe.FullName,
+                ["listening"] = _pipe.IsListening,
+                ["active"] = _pipeActive,
+                ["requests"] = _pipeCommandCount,
+                ["connections"] = _pipeConnections,
+                ["last_command"] = _pipeLastCommand,
+            },
+        };
+    }
+
+    private JsonObject BuildDemoState()
+    {
+        return new JsonObject
+        {
+            ["icon_size"] = _iconSize,
+            ["inputs"] = new JsonObject
+            {
+                ["input1"] = this.FindControl<TextBox>("SmallInput")?.Text ?? "",
+                ["input2"] = this.FindControl<TextBox>("NormalInput")?.Text ?? "",
+                ["input3"] = this.FindControl<TextBox>("LargeInput")?.Text ?? "",
+            },
+            ["selects"] = new JsonObject
+            {
+                ["select1"] = SelectState("Select1", Select1Options),
+                ["select2"] = SelectState("Select2", Select2Options),
+                ["select3"] = SelectState("Select3", Select3Options),
+            },
+            ["sliders"] = new JsonObject
+            {
+                ["h1"] = SliderValue("H1Slider"),
+                ["h2"] = SliderValue("H2Slider"),
+                ["h3"] = SliderValue("H3Slider"),
+                ["v1"] = SliderValue("V1Slider"),
+                ["v2"] = SliderValue("V2Slider"),
+                ["v3"] = SliderValue("V3Slider"),
+            },
+            ["toggles"] = new JsonObject
+            {
+                ["toggle1"] = this.FindControl<ToggleSwitch>("Toggle1")?.IsChecked == true,
+                ["toggle2"] = this.FindControl<ToggleSwitch>("Toggle2")?.IsChecked == true,
+                ["toggle3"] = this.FindControl<ToggleSwitch>("Toggle3")?.IsChecked == true,
+            },
+            ["checks"] = new JsonObject
+            {
+                ["check1"] = this.FindControl<CheckBox>("Check1")?.IsChecked == true,
+                ["check2"] = this.FindControl<CheckBox>("Check2")?.IsChecked == true,
+                ["check3"] = this.FindControl<CheckBox>("Check3")?.IsChecked == true,
+            },
+            ["radio"] = this.FindControl<RadioButton>("Radio1")?.IsChecked == true ? "radio1"
+                : this.FindControl<RadioButton>("Radio2")?.IsChecked == true ? "radio2"
+                : this.FindControl<RadioButton>("Radio3")?.IsChecked == true ? "radio3" : "",
+        };
+    }
+
+    private JsonObject SelectState(string controlName, ObservableCollection<LocalizedOption> options)
+    {
+        int index = this.FindControl<ComboBox>(controlName)?.SelectedIndex ?? -1;
+        bool valid = index >= 0 && index < options.Count;
+        return new JsonObject
+        {
+            ["index"] = index,
+            ["key"] = valid ? options[index].Key : "",
+            ["text"] = valid ? options[index].Text : "",
+        };
+    }
+
+    private double SliderValue(string controlName)
+    {
+        var slider = this.FindControl<Slider>(controlName);
+        return slider is null ? 0 : Math.Round(slider.Value, 2);
+    }
+
+    private static string Arg(JsonObject request, params string[] keys)
+    {
+        foreach (string key in keys)
+        {
+            if (request[key] is JsonValue value && value.TryGetValue<string>(out string? text) && !string.IsNullOrWhiteSpace(text))
+            {
+                return text.Trim();
+            }
+        }
+        return "";
+    }
+
+    private static string TryString(JsonObject request, string key)
+    {
+        if (request[key] is JsonValue value && value.TryGetValue<string>(out string? text))
+        {
+            return text;
+        }
+        if (request[key] is JsonNode node)
+        {
+            return node.ToString();
+        }
+        return "";
+    }
+
+    private static bool TryNodeInt(JsonNode? node, out int value)
+    {
+        value = 0;
+        if (node is not JsonValue jsonValue) return false;
+        if (jsonValue.TryGetValue<int>(out value)) return true;
+        if (jsonValue.TryGetValue<double>(out double d) && d == Math.Floor(d) && d >= int.MinValue && d <= int.MaxValue)
+        {
+            value = (int)d;
+            return true;
+        }
+        if (jsonValue.TryGetValue<string>(out string? text)
+            && int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out value))
+        {
+            return true;
+        }
+        return false;
+    }
+
+    private static bool TryNodeDouble(JsonNode? node, out double value)
+    {
+        value = 0;
+        if (node is not JsonValue jsonValue) return false;
+        if (jsonValue.TryGetValue<double>(out value)) return true;
+        if (jsonValue.TryGetValue<int>(out int i)) { value = i; return true; }
+        if (jsonValue.TryGetValue<string>(out string? text)
+            && double.TryParse(text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value))
+        {
+            return true;
+        }
+        return false;
+    }
+
+    private static bool TryNodeBool(JsonNode? node, out bool value)
+    {
+        value = false;
+        if (node is not JsonValue jsonValue) return false;
+        if (jsonValue.TryGetValue<bool>(out value)) return true;
+        if (jsonValue.TryGetValue<int>(out int i) && (i == 0 || i == 1))
+        {
+            value = i == 1;
+            return true;
+        }
+        if (jsonValue.TryGetValue<string>(out string? text))
+        {
+            string key = text.Trim().ToLowerInvariant();
+            if (key is "true" or "1" or "on") { value = true; return true; }
+            if (key is "false" or "0" or "off") { value = false; return true; }
+        }
+        return false;
+    }
+
+    private static bool TryNodeString(JsonNode? node, out string value)
+    {
+        value = "";
+        if (node is not JsonValue jsonValue) return false;
+        if (jsonValue.TryGetValue<string>(out string? text)) { value = text; return true; }
+        if (jsonValue.TryGetValue<int>(out int i)) { value = i.ToString(CultureInfo.InvariantCulture); return true; }
+        if (jsonValue.TryGetValue<double>(out double d)) { value = d.ToString(CultureInfo.InvariantCulture); return true; }
+        if (jsonValue.TryGetValue<bool>(out bool b)) { value = b ? "true" : "false"; return true; }
+        return false;
+    }
+}

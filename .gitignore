@@ -17,5 +17,7 @@ ui.json
 ui.json.bak
 ui.json.tmp
 Directory.Build.props
+# Internal SiaGlobe build contract — must never be published on GitHub
+build.json
 
 # Готовые архивы публикуются в GitHub Releases и Sia Store.

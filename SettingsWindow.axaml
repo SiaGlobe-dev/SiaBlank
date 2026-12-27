@@ -4,9 +4,9 @@
         xmlns:controls="using:SiaBlank.Controls"
         x:Class="SiaBlank.SettingsWindow"
         Title="{Binding Loc[settings.window_title]}"
-        Width="940" Height="860" MinWidth="760" MinHeight="600"
+        Width="1122" Height="748" MinWidth="880" MinHeight="560"
         ShowInTaskbar="True"
-        WindowStartupLocation="CenterScreen"
+        WindowStartupLocation="CenterOwner"
         WindowDecorations="None"
         TransparencyLevelHint="Transparent" Background="Transparent"
         FontFamily="{DynamicResource FlUiFont}" FontSize="{DynamicResource FlFontBody}">
@@ -263,8 +263,12 @@
                 <StackPanel Spacing="10">
                   <TextBlock Classes="cardTitle" Text="{Binding Loc[settings.tray]}"/>
                   <Grid ColumnDefinitions="*,*" ColumnSpacing="18">
-                    <CheckBox Grid.Column="0" x:Name="StartInTrayCheck" Content="{Binding Loc[settings.start_in_tray]}" VerticalAlignment="Center"/>
-                    <CheckBox Grid.Column="1" x:Name="OpenMaximizedCheck" Content="{Binding Loc[settings.open_maximized]}" VerticalAlignment="Center"/>
+                    <CheckBox Grid.Column="0" x:Name="StartInTrayCheck" HorizontalContentAlignment="Stretch" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Loc[settings.start_in_tray]}" TextWrapping="Wrap"/>
+                    </CheckBox>
+                    <CheckBox Grid.Column="1" x:Name="OpenMaximizedCheck" HorizontalContentAlignment="Stretch" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Loc[settings.open_maximized]}" TextWrapping="Wrap"/>
+                    </CheckBox>
                   </Grid>
                 </StackPanel>
               </controls:ThemeCard>

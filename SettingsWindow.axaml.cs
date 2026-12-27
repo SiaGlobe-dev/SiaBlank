@@ -23,11 +23,15 @@ namespace SiaBlank;
 public partial class SettingsWindow : Window
 {
     private readonly MainWindow _owner;
-    private readonly double _widthAtScaleOne;
-    private readonly double _heightAtScaleOne;
     private bool _loading = true;
     private string _updateStatusKey = "settings.update_note";
     private string? _updateStatusArgument;
+    private const double SettingsWidthRatio = 0.85;
+    private const double SettingsHeightRatio = 0.85;
+    private const double MaxWidthOfOwner = 0.90;
+    private const double MaxHeightOfOwner = 0.88;
+    private const double MinimumWidth = 880;
+    private const double MinimumHeight = 560;
 
     public Localizer Loc => Localizer.Instance;
     public SettingsWindow(MainWindow owner)
@@ -36,12 +40,8 @@ public partial class SettingsWindow : Window
         // Ручные свойства с теми же именами давали CS0102 при пересборке из RELEASE-STORE.
         InitializeComponent();
         DataContext = this;
-        // 940 — ширина эталона; 712 — естественная высота содержимого этой компактной демо-формы,
-        // чтобы внизу не оставалось пустого «хвоста». При смене масштаба высота следует за содержимым.
-        WindowChrome.ApplyWorkAreaFit(this, 940, 860, 760, 600);
-        _widthAtScaleOne = Width;
-        _heightAtScaleOne = Height;
         _owner = owner;
+        Owner = owner;
         var titleBar = this.FindControl<Border>("TitleBar");
         if (titleBar is not null) WindowChrome.AttachDrag(this, titleBar);
 
@@ -61,8 +61,10 @@ public partial class SettingsWindow : Window
         OpenMaximizedCheck.PropertyChanged += (_, e) => { if (e.Property == ToggleButton.IsCheckedProperty && !_loading) OnOptionChanged(); };
         PropertyChanged += (_, e) =>
         {
-            if (e.Property == WindowStateProperty && this.FindControl<TextBlock>("SettingsMaximizeGlyph") is not null)
+            if (e.Property != WindowStateProperty) return;
+            if (this.FindControl<TextBlock>("SettingsMaximizeGlyph") is not null)
                 SettingsMaximizeGlyph.Text = WindowState == WindowState.Maximized ? "❐" : "□";
+            if (WindowState == WindowState.Normal) Dispatcher.UIThread.Post(ApplyScale);
         };
         ThemeManager.Changed += OnAppearanceChanged;
         RuntimeSettings.Changed += OnRuntimeSettingsChanged;
@@ -190,7 +192,7 @@ public partial class SettingsWindow : Window
     private void ApplyScale()
     {
         // FontSize растит только роли шрифта (глобальные ресурсы FlFont*).
-        // Zoom отдельно масштабирует всю геометрию, включая заголовок настроек.
+        // Zoom отдельно масштабирует содержимое формы; внешний размер окна задаёт пропорция к Owner.
         if (Application.Current is { } application) UiFontScale.Apply(application, RuntimeSettings.Current.FontSize);
         double scale = RuntimeSettings.Current.ZoomScale;
         var host = this.FindControl<LayoutTransformControl>("SettingsScaleHost");
@@ -198,34 +200,44 @@ public partial class SettingsWindow : Window
             host.LayoutTransform = Math.Abs(scale - 1.0) < 0.001 ? null : new ScaleTransform(scale, scale);
         if (WindowState != WindowState.Normal || _loading) return;
 
-        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
-        double workWidth = screen is { Scaling: > 0 } ? screen.WorkingArea.Width / screen.Scaling : 1920;
-        double maxWidth = Math.Floor(workWidth * 0.94);
-        double maxHeight = Math.Max(1, WindowChrome.WorkAreaHeightLimit(this));
-        double targetWidth = Math.Clamp(_widthAtScaleOne * scale, Math.Max(1, MinWidth), Math.Max(Math.Max(1, MinWidth), maxWidth));
-        double targetHeight = Math.Clamp(_heightAtScaleOne * scale, Math.Max(1, MinHeight), Math.Max(Math.Max(1, MinHeight), maxHeight));
-        double oldWidth = Width;
-        double oldHeight = Height;
-        if (Math.Abs(targetWidth - oldWidth) <= 0.5 && Math.Abs(targetHeight - oldHeight) <= 0.5) return;
+        var (targetWidth, targetHeight) = GetProportionalSize();
+        if (targetWidth <= 0 || targetHeight <= 0) return;
+        if (Math.Abs(targetWidth - Width) > 0.5) Width = targetWidth;
+        if (Math.Abs(targetHeight - Height) > 0.5) Height = targetHeight;
+        if (IsVisible) CenterOnOwner(targetWidth, targetHeight);
+    }
+
+    /// <summary>
+    /// SiaGlobe.UI.Standard: широкое немодальное окно настроек повторяет пропорции
+    /// главного окна — ~85 % по ширине и высоте, не менее 880 px по ширине и не более 90 %/88 %.
+    /// Размер не привязан к старой фиксированной форме 940×860 и не растягивается на весь экран.
+    /// </summary>
+    private (double TargetWidth, double TargetHeight) GetProportionalSize()
+    {
+        double parentWidth = _owner.WindowState == WindowState.Normal && _owner.Width > 0
+            ? _owner.Width
+            : _owner.Bounds.Width;
+        double parentHeight = _owner.WindowState == WindowState.Normal && _owner.Height > 0
+            ? _owner.Height
+            : _owner.Bounds.Height;
+        if (parentWidth <= 0 || parentHeight <= 0) return (Width, Height);
+        double targetWidth = Math.Min(Math.Max(parentWidth * SettingsWidthRatio, Math.Max(MinWidth, MinimumWidth)),
+                                      parentWidth * MaxWidthOfOwner);
+        double targetHeight = Math.Min(Math.Max(parentHeight * SettingsHeightRatio, Math.Max(MinHeight, MinimumHeight)),
+                                       parentHeight * MaxHeightOfOwner);
+        return (targetWidth, targetHeight);
+    }
+
+    private void CenterOnOwner(double targetWidth, double targetHeight)
+    {
+        var screen = Screens.ScreenFromWindow(_owner) ?? Screens.ScreenFromWindow(this) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
         double scaling = screen?.Scaling is > 0 ? screen.Scaling : 1.0;
-        double centerX = Position.X + oldWidth * scaling / 2.0;
-        double centerY = Position.Y + oldHeight * scaling / 2.0;
-        Width = targetWidth;
-        Height = targetHeight;
-        if (IsVisible)
-        {
-            int x = (int)Math.Round(centerX - targetWidth * scaling / 2.0);
-            int y = (int)Math.Round(centerY - targetHeight * scaling / 2.0);
-            if (screen is not null)
-            {
-                var work = screen.WorkingArea;
-                int maxX = work.X + Math.Max(0, (int)Math.Floor(work.Width - targetWidth * scaling));
-                int maxY = work.Y + Math.Max(0, (int)Math.Floor(work.Height - targetHeight * scaling));
-                x = Math.Clamp(x, work.X, Math.Max(work.X, maxX));
-                y = Math.Clamp(y, work.Y, Math.Max(work.Y, maxY));
-            }
-            Position = new PixelPoint(x, y);
-        }
+        double parentWidth = _owner.WindowState == WindowState.Normal && _owner.Width > 0 ? _owner.Width : _owner.Bounds.Width;
+        double parentHeight = _owner.WindowState == WindowState.Normal && _owner.Height > 0 ? _owner.Height : _owner.Bounds.Height;
+        PixelPoint center = _owner.PointToScreen(new Point(parentWidth / 2.0, parentHeight / 2.0));
+        Position = new PixelPoint(
+            (int)Math.Round(center.X - targetWidth * scaling / 2.0),
+            (int)Math.Round(center.Y - targetHeight * scaling / 2.0));
     }
 
     private void OnLanguageClick(object? sender, RoutedEventArgs e)

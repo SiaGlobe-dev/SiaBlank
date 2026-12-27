@@ -1,134 +1,17 @@
 <!-- MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT -->
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:controls="using:SiaBlank.Controls"
-        x:Class="SiaBlank.MainWindow"
-        Title="{Binding Loc[app.title]}"
-        Width="1320" Height="880" MinWidth="1020" MinHeight="680"
-        WindowStartupLocation="CenterScreen" WindowDecorations="BorderOnly"
-        ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="58"
-        TransparencyLevelHint="None" Background="{DynamicResource FlBgBrush}"
-        FontFamily="{DynamicResource FlUiFont}" FontSize="{DynamicResource FlFontBody}">
-
-  <Window.Resources>
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:SiaGlobe.UI.Kit.Controls"
+             x:Class="SiaBlank.DemoView">
+  <UserControl.Resources>
     <DataTemplate x:Key="LocalizedItemTemplate">
       <TextBlock Text="{Binding Text}" Foreground="{DynamicResource FlTextBrush}"/>
     </DataTemplate>
-  </Window.Resources>
-
-  <!-- Внешняя прокрутка нужна только когда Zoom 140 % физически больше рабочей области:
-       интерфейс остаётся масштабированным целиком, ничего не обрезается. -->
-  <ScrollViewer x:Name="RootZoomScroll" Background="{DynamicResource FlBgBrush}"
-                HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
-  <!-- Рамка получает уже масштабированный размер в коде (1320×scale, 880×scale),
-       поэтому внешний ScrollViewer точно знает extent 1848×1232 при 140 %. -->
-  <Border x:Name="ZoomSurfaceFrame" Background="Transparent" ClipToBounds="False"
-          HorizontalAlignment="Left" VerticalAlignment="Top">
-  <!-- Исходная раскладка фиксирована 1320×880; RenderTransform рисует её крупнее
-       от левого верхнего угла, не растягивая колонки и не ограничивая отрисовку. -->
-  <Border x:Name="UiScaleHost" Width="1320" Height="880" ClipToBounds="False"
-          RenderTransformOrigin="0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
-  <Border Background="{DynamicResource FlAccentBrush}"
-          CornerRadius="0"
-          Padding="1.5" ClipToBounds="True">
-    <Border Background="{DynamicResource FlBgBrush}"
-            CornerRadius="0" ClipToBounds="True">
-      <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource FlBgBrush}">
-
-        <!-- Стандарт №2: своя векторная шапка; языки, темы, действия и системные кнопки. -->
-        <Border Grid.Row="0" MinHeight="58" Background="{DynamicResource FlHeaderBrush}"
-                BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="0,0,0,1"
-                PointerPressed="OnHeaderPointerPressed">
-          <Grid ColumnDefinitions="*,Auto,*" Margin="8,0,0,0">
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" Margin="6,0,0,0" VerticalAlignment="Center">
-              <Border Width="32" Height="32" Background="{DynamicResource FlAccentBrush}"
-                      CornerRadius="{DynamicResource FlButtonRadius}" VerticalAlignment="Center">
-                <Path Data="M3 12h4l2-6 4 12 2-6h4" Stroke="{DynamicResource FlLogoFgBrush}"
-                      StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"
-                      Stretch="Uniform" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-              </Border>
-              <StackPanel VerticalAlignment="Center" Spacing="0">
-                <TextBlock Text="{Binding Loc[app.name]}" FontSize="{DynamicResource FlFontMainTitle}" FontWeight="Bold"
-                           Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding Loc[app.subtitle]}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Normal"
-                           Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
-              </StackPanel>
-            </StackPanel>
-
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <Border Background="{DynamicResource FlPanelAltBrush}" BorderBrush="{DynamicResource FlLineBrush}"
-                      BorderThickness="1" CornerRadius="{DynamicResource FlButtonRadius}" Padding="4,2">
-                <StackPanel Orientation="Horizontal" Spacing="2">
-                  <Button x:Name="LangRuButton" Classes="langBtn" Content="RU" Click="OnLangClick" Tag="ru"/>
-                  <Button x:Name="LangEnButton" Classes="langBtn" Content="EN" Click="OnLangClick" Tag="en"/>
-                  <Button x:Name="LangZhButton" Classes="langBtn" Content="ZH" Click="OnLangClick" Tag="zh"/>
-                </StackPanel>
-              </Border>
-              <Border Width="1" Height="24" Background="{DynamicResource FlLineBrush}" Margin="4,0"/>
-              <Button x:Name="ThemeLumaButton" Classes="themeBtn" Click="OnThemeClick" Tag="luma-1" ToolTip.Tip="{Binding Loc[theme.luma_tip]}"/>
-              <Button x:Name="ThemeVectraButton" Classes="themeBtn" Click="OnThemeClick" Tag="vectra-9" ToolTip.Tip="{Binding Loc[theme.vectra_tip]}"/>
-              <Button x:Name="ThemeKiberButton" Classes="themeBtn" Click="OnThemeClick" Tag="kiber-7" ToolTip.Tip="{Binding Loc[theme.kiber_tip]}"/>
-              <Button x:Name="ThemeQubitButton" Classes="themeBtn" Click="OnThemeClick" Tag="qubit-11" ToolTip.Tip="{Binding Loc[theme.qubit_tip]}"/>
-            </StackPanel>
-
-            <!-- Windows caption group: 46 × 32, contiguous, far right: minimize, maximize, close. -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-              <Button x:Name="HeaderUpdateButton" Classes="headerIcon" Click="OnHeaderUpdateClick"
-                      ToolTip.Tip="{Binding Loc[header.update_tip]}" AutomationProperties.Name="{Binding Loc[header.update_tip]}"
-                      VerticalAlignment="Center">
-                <!-- Иконка обновления — выбранный Стандарт №1, Вариант 01 «Круг с одной стрелкой». -->
-                <Viewbox Width="24" Height="24">
-                  <Canvas Width="24" Height="24">
-                    <Path Data="M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5"
-                          Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75"
-                          StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-                  </Canvas>
-                </Viewbox>
-              </Button>
-              <Button Classes="headerIcon" Click="OnSettingsClick" ToolTip.Tip="{Binding Loc[header.settings_tip]}" Margin="0,0,10,0" VerticalAlignment="Center">
-                <!-- Шестерёнка настроек — точные path-строки иконки settings из Стандарта №1. -->
-                <Viewbox Width="24" Height="24">
-                  <Canvas Width="24" Height="24">
-                    <Path Data="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"
-                          Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75"
-                          StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-                  </Canvas>
-                </Viewbox>
-              </Button>
-              <Button Classes="sysBtn" Click="OnMinimizeClick" ToolTip.Tip="{Binding Loc[window.minimize]}">
-                <!-- System buttons: the same 24 x 24 viewBox as Standard #1, rendered at 20 x 20.
-                     A Viewbox with an explicit 24 x 24 Canvas also handles a line with zero height. -->
-                <Viewbox Width="17" Height="17">
-                  <Canvas Width="24" Height="24">
-                    <Path Data="M5 18h14" Stroke="{DynamicResource FlHeaderTextBrush}" StrokeThickness="1.75"
-                          StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-                  </Canvas>
-                </Viewbox>
-              </Button>
-              <Button Classes="sysBtn" Click="OnMaximizeClick" ToolTip.Tip="{Binding Loc[window.maximize]}">
-                <Viewbox Width="17" Height="17">
-                  <Canvas Width="24" Height="24">
-                    <Path x:Name="MaxIcon" Data="M5 5h14v14H5z" Stroke="{DynamicResource FlHeaderTextBrush}"
-                          StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-                  </Canvas>
-                </Viewbox>
-              </Button>
-              <Button Classes="sysBtn close" Click="OnCloseClick" ToolTip.Tip="{Binding Loc[window.close]}">
-                <Viewbox Width="20" Height="20">
-                  <Canvas Width="24" Height="24">
-                    <Path Data="M6 6l12 12 M18 6L6 18" Stroke="{DynamicResource FlHeaderTextBrush}"
-                          StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"/>
-                  </Canvas>
-                </Viewbox>
-              </Button>
-            </StackPanel>
-          </Grid>
-        </Border>
-
+  </UserControl.Resources>
         <ScrollViewer x:Name="MainScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Margin="22,18,22,24" Spacing="16">
 
-            <controls:ThemeCard Classes="card" Padding="24,20">
+            <controls:SiaThemeCard Classes="card" Padding="24,20">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" Spacing="8" MaxWidth="820" HorizontalAlignment="Left">
                   <TextBlock Text="{Binding Loc[hero.kicker]}" Foreground="{DynamicResource FlAccentBrush}"
@@ -176,10 +59,10 @@
                   <TextBlock Text="{Binding Loc[icon.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                 </StackPanel>
               </Grid>
-            </controls:ThemeCard>
+            </controls:SiaThemeCard>
 
             <!-- SiaGlobe.UI.Standard: роли считаются напрямую от BaseFontSize. -->
-            <controls:ThemeCard Classes="card" Padding="24,20">
+            <controls:SiaThemeCard Classes="card" Padding="24,20">
               <StackPanel Spacing="10">
                 <TextBlock Text="{Binding Loc[typescale.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                            Foreground="{DynamicResource FlTextBrush}"/>
@@ -196,11 +79,11 @@
                              Foreground="{DynamicResource FlTextBrush}" Margin="0,4,28,4"/>
                 </WrapPanel>
               </StackPanel>
-            </controls:ThemeCard>
+            </controls:SiaThemeCard>
 
             <WrapPanel Orientation="Horizontal">
 
-              <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
+              <controls:SiaThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="8">
                   <TextBlock Text="{Binding Loc[sec.inputs.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
@@ -216,9 +99,9 @@
                            Text="{Binding Loc[input.3.value]}" TextWrapping="Wrap"
                            PlaceholderText="{Binding Loc[input.3.hint]}"/>
                 </StackPanel>
-              </controls:ThemeCard>
+              </controls:SiaThemeCard>
 
-              <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
+              <controls:SiaThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="8">
                   <TextBlock Text="{Binding Loc[sec.selects.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
@@ -233,9 +116,9 @@
                   <ComboBox x:Name="Select3" ItemsSource="{Binding Select3Options}" ItemTemplate="{StaticResource LocalizedItemTemplate}"
                             SelectedIndex="0" Width="500" MinHeight="54" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Left"/>
                 </StackPanel>
-              </controls:ThemeCard>
+              </controls:SiaThemeCard>
 
-              <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
+              <controls:SiaThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="10">
                   <TextBlock Text="{Binding Loc[sec.hsliders.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
@@ -259,9 +142,9 @@
                   <Slider x:Name="H3Slider" Classes="aged" Width="500" Minimum="0" Maximum="100" Value="76" TickFrequency="10" IsSnapToTickEnabled="True"
                           ValueChanged="OnSliderChanged" HorizontalAlignment="Left"/>
                 </StackPanel>
-              </controls:ThemeCard>
+              </controls:SiaThemeCard>
 
-              <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
+              <controls:SiaThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="10">
                   <TextBlock Text="{Binding Loc[sec.vsliders.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
@@ -290,9 +173,9 @@
                     </StackPanel>
                   </StackPanel>
                 </StackPanel>
-              </controls:ThemeCard>
+              </controls:SiaThemeCard>
 
-              <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
+              <controls:SiaThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="8">
                   <TextBlock Text="{Binding Loc[sec.switches.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
@@ -312,9 +195,9 @@
                     <RadioButton x:Name="Radio3" GroupName="blank-density" Content="{Binding Loc[radio.3]}" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
                   </StackPanel>
                 </StackPanel>
-              </controls:ThemeCard>
+              </controls:SiaThemeCard>
 
-              <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
+              <controls:SiaThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="10">
                   <TextBlock Text="{Binding Loc[sec.buttons.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
@@ -336,37 +219,10 @@
                                Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                   </Border>
                 </StackPanel>
-              </controls:ThemeCard>
+              </controls:SiaThemeCard>
 
             </WrapPanel>
 
           </StackPanel>
         </ScrollViewer>
-
-        <Border Grid.Row="2" MinHeight="38" Background="{DynamicResource FlHeaderBrush}"
-                BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="0,1,0,0" Padding="16,6">
-          <!-- Канон подвала: авторство строго по центру окна; справа только версия и канал сборки.
-               Технический статус именованного канала перенесён в настройки, в карточку «О программе». -->
-          <Grid ColumnDefinitions="*,Auto,*" VerticalAlignment="Center">
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock Text="SiaGlobe © 2026" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold" TextAlignment="Center"/>
-              <TextBlock Text="·" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <Button Classes="link" FontFamily="Segoe UI" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
-              <TextBlock Text="·" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <TextBlock Text="{Binding Loc[footer.developer]}" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <Button Classes="link" FontFamily="Segoe UI" Click="OnOpenAuthorClick" Content="https://vk.ru" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
-              <TextBlock Text="·" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <TextBlock Text="{Binding Loc[footer.license]}" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-            </StackPanel>
-            <TextBlock x:Name="VersionText" Grid.Column="2" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}"
-                       FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold"
-                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
-          </Grid>
-        </Border>
-      </Grid>
-    </Border>
-  </Border>
-  </Border>
-  </Border>
-  </ScrollViewer>
-</Window>
+</UserControl>

@@ -1,0 +1,39 @@
+{
+  "schema": "sia.ui.manifest/1",
+  "app": {
+    "id": "SiaBlank",
+    "titleKey": "app.name",
+    "subtitleKey": "app.subtitle",
+    "purposeKey": "settings.about_purpose"
+  },
+  "themes": {
+    "ordered": ["luma-1", "vectra-9", "kiber-7", "qubit-11"],
+    "initial": "luma-1"
+  },
+  "languages": {
+    "ordered": ["ru", "en", "zh"],
+    "initial": "ru"
+  },
+  "header": {
+    "actions": [
+      {
+        "id": "updates",
+        "icon": "ICON-001",
+        "tooltipKey": "header.update_tip",
+        "command": "updates.check"
+      },
+      {
+        "id": "settings",
+        "icon": "ICON-002",
+        "tooltipKey": "header.settings_tip",
+        "command": "settings.open"
+      }
+    ]
+  },
+  "settings": {
+    "blocks": ["general", "display", "tray", "about"],
+    "general": {
+      "items": []
+    }
+  }
+}

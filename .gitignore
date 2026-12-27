@@ -13,6 +13,9 @@ temp/
 *.pdb
 *.zip
 config.json
+ui.json
+ui.json.bak
+ui.json.tmp
 Directory.Build.props
 
 # Готовые архивы публикуются в GitHub Releases и Sia Store.

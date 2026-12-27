@@ -20,29 +20,20 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using SiaBlank.Services;
+using SiaGlobe.UI.Kit;
+using SiaGlobe.UI.Kit.Settings;
+using SiaGlobe.UI.Kit.Theming;
+using SiaGlobe.UI.Kit.Windows;
 
 namespace SiaBlank;
 
-public partial class MainWindow : Window
+public partial class DemoView : UserControl
 {
     private const string ProgramId = "SiaBlank";
 
-    private static readonly (string Button, string Id)[] ThemeButtons =
-    {
-        ("ThemeLumaButton", "luma-1"),
-        ("ThemeVectraButton", "vectra-9"),
-        ("ThemeKiberButton", "kiber-7"),
-        ("ThemeQubitButton", "qubit-11"),
-    };
-
+    private readonly MainWindow _owner;
     private static string AppVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
-
     private int _iconSize = 48;
-    private SettingsWindow? _settingsWindow;
-    private double _widthAtScaleOne;
-    private double _heightAtScaleOne;
-    private const string MaxIconGeometry = "M5 5h14v14H5z";
-    private const string RestoreIconGeometry = "M9 9h10v10H9z M5 15V5h10";
 
     private readonly DateTime _startedAt = DateTime.Now;
     private readonly PipeServer _pipe;
@@ -51,8 +42,6 @@ public partial class MainWindow : Window
     private int _pipeConnections;
     private bool _pipeActive;
     private string _pipeLastCommand = "";
-    private string? _headerUpdateKey;
-    private string? _headerUpdateArgument;
 
     public Localizer Loc => Localizer.Instance;
     public string IpcPipeName => _pipe.PipeName;
@@ -70,19 +59,16 @@ public partial class MainWindow : Window
         new("select.3.a"), new("select.3.b"), new("select.3.c"),
     };
 
-    public MainWindow()
+    public DemoView(MainWindow owner)
     {
         AvaloniaXamlLoader.Load(this);
-        _widthAtScaleOne = Width;
-        _heightAtScaleOne = Height;
+        _owner = owner;
         DataContext = this;
-        Txt("VersionText")!.Text = $"v{AppVersion} · {UpdaterLauncher.BuildMode}";
         ApplyIconSize();
-        UpdateActive();
         UpdateValues();
-        ApplyAppearance();
-        RuntimeSettings.Changed += OnRuntimeSettingsChanged;
+        RefreshLocalizedDemo();
         Localizer.Instance.PropertyChanged += OnLocalizerChanged;
+        _owner.Runtime.Changed += OnRuntimeChanged;
 
         _pipePulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
         _pipePulseTimer.Tick += (_, _) =>
@@ -91,50 +77,38 @@ public partial class MainWindow : Window
             _pipeActive = false;
             UpdatePipeStatus();
         };
-        _pipe = new PipeServer(RuntimeSettings.ReadPipeName());
+        _pipe = new PipeServer(_owner.Runtime.Host.PipeName);
         _pipe.Activity += OnPipeActivity;
         _pipe.ConnectionsChanged += OnPipeConnectionsChanged;
         _pipe.Start(HandlePipeAsync);
+        _owner.Closed += OnOwnerClosed;
         UpdatePipeStatus();
     }
 
-    private void UpdateActive()
+    private void OnOwnerClosed(object? sender, EventArgs e)
     {
-        string lang = Localizer.Instance.Language;
-        Btn("LangRuButton")!.Classes.Set("active", lang == "ru");
-        Btn("LangEnButton")!.Classes.Set("active", lang == "en");
-        Btn("LangZhButton")!.Classes.Set("active", lang == "zh");
-        UpdateThemeButtons();
+        Localizer.Instance.PropertyChanged -= OnLocalizerChanged;
+        _owner.Runtime.Changed -= OnRuntimeChanged;
+        _pipePulseTimer.Stop();
+        _pipe.Activity -= OnPipeActivity;
+        _pipe.ConnectionsChanged -= OnPipeConnectionsChanged;
+        _pipe.Dispose();
     }
 
-    private void UpdateThemeButtons()
+    private void OnRuntimeChanged() => Dispatcher.UIThread.Post(() =>
     {
-        string theme = ThemeManager.Current.Id;
-        foreach (var (buttonName, id) in ThemeButtons)
-        {
-            if (Btn(buttonName) is not { } button) continue;
-            var spec = ThemeManager.Find(id);
-            button.Content = spec?.DisplayName ?? "";
-            button.IsVisible = spec is not null;
-            button.Classes.Set("active", theme.Equals(id, StringComparison.OrdinalIgnoreCase));
-        }
-    }
-
-    private void OnLangClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string code }) SelectLanguage(code);
-    }
-
-    /// <summary>Общий вход смены языка для шапки и формы настроек.</summary>
-    public void SelectLanguage(string code)
-    {
-        if (!Localizer.Instance.HasLanguage(code)) return;
-        Localizer.Instance.SetLanguage(code);
+        UpdateTypeScaleLabels(_owner.Runtime.State);
         RefreshOptions();
-        UpdateActive();
-        UpdateTypeScaleLabels(RuntimeSettings.Current);
-        SetStatus(Loc.Format("status.lang", code.ToUpperInvariant()));
         UpdatePipeStatus();
+    });
+
+    private void OnLocalizerChanged(object? sender, PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(RefreshLocalizedDemo);
+
+    private void RefreshLocalizedDemo()
+    {
+        UpdateTypeScaleLabels(_owner.Runtime.State);
+        RefreshOptions();
+        UpdateValues();
     }
 
     private void RefreshOptions()
@@ -144,92 +118,17 @@ public partial class MainWindow : Window
         foreach (var option in Select3Options) option.Refresh();
     }
 
-    private void OnThemeClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string id }) SelectTheme(id);
-    }
-
-    /// <summary>Общий вход смены темы для шапки и формы настроек.</summary>
-    public void SelectTheme(string id)
-    {
-        var spec = ThemeManager.Find(id);
-        if (spec is null) return;
-        ThemeManager.Apply(spec.Id);
-        UpdateActive();
-        SetStatus(Loc.Format("status.theme", ThemeManager.Current.DisplayName));
-    }
-
-    private void OnRuntimeSettingsChanged()
-    {
-        Dispatcher.UIThread.Post(ApplyAppearance);
-    }
-
-    /// <summary>
-    /// SiaGlobe.UI.Standard: FontSize = BaseFontSize основного текста и растит
-    /// только четыре роли шрифта. Zoom отдельно масштабирует геометрию и текст.
-    /// </summary>
-    public void ApplyAppearance()
-    {
-        var settings = RuntimeSettings.Current;
-        if (Application.Current is { } application) UiFontScale.Apply(application, settings.FontSize);
-        var host = this.FindControl<Border>("UiScaleHost");
-        if (host is null) return;
-        double scale = settings.ZoomScale;
-        host.RenderTransform = Math.Abs(scale - 1.0) < 0.001 ? null : new ScaleTransform(scale, scale);
-        if (this.FindControl<Border>("ZoomSurfaceFrame") is { } frame)
-        {
-            frame.Width = _widthAtScaleOne * scale;
-            frame.Height = _heightAtScaleOne * scale;
-        }
-        ApplyWindowZoomSizing(scale);
-        UpdateTypeScaleLabels(settings);
-    }
-
-    /// <summary>
-    /// Окно растёт вместе с Zoom, но не выходит за рабочую область. Если 140 % больше экрана,
-    /// RootZoomScroll открывает доступ к оставшейся части масштабированного интерфейса.
-    /// </summary>
-    private void ApplyWindowZoomSizing(double scale)
-    {
-        if (WindowState != WindowState.Normal) return;
-        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
-        if (screen is null || screen.Scaling <= 0) return;
-        double scaling = screen.Scaling;
-        double workWidth = screen.WorkingArea.Width / scaling;
-        double workHeight = screen.WorkingArea.Height / scaling;
-        double maxWidth = Math.Floor(workWidth * 0.98);
-        double maxHeight = Math.Floor(workHeight * 0.98);
-        double targetWidth = Math.Clamp(_widthAtScaleOne * scale, Math.Max(1, MinWidth), Math.Max(Math.Max(1, MinWidth), maxWidth));
-        double targetHeight = Math.Clamp(_heightAtScaleOne * scale, Math.Max(1, MinHeight), Math.Max(Math.Max(1, MinHeight), maxHeight));
-        double oldWidth = Width;
-        double oldHeight = Height;
-        if (Math.Abs(targetWidth - oldWidth) <= 0.5 && Math.Abs(targetHeight - oldHeight) <= 0.5) return;
-
-        double centerX = Position.X + oldWidth * scaling / 2.0;
-        double centerY = Position.Y + oldHeight * scaling / 2.0;
-        Width = targetWidth;
-        Height = targetHeight;
-        if (!IsVisible) return;
-        var work = screen.WorkingArea;
-        int x = (int)Math.Round(centerX - targetWidth * scaling / 2.0);
-        int y = (int)Math.Round(centerY - targetHeight * scaling / 2.0);
-        int maxX = work.X + Math.Max(0, (int)Math.Floor(work.Width - targetWidth * scaling));
-        int maxY = work.Y + Math.Max(0, (int)Math.Floor(work.Height - targetHeight * scaling));
-        Position = new PixelPoint(Math.Clamp(x, work.X, Math.Max(work.X, maxX)),
-                                   Math.Clamp(y, work.Y, Math.Max(work.Y, maxY)));
-    }
-
-    private void UpdateTypeScaleLabels(RuntimeState settings)
+    private void UpdateTypeScaleLabels(SiaUiState settings)
     {
         static string Px(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
         if (Txt("TypeSampleSecondary") is { } secondary)
-            secondary.Text = Loc.Format("typescale.sample_secondary_fmt", Px(settings.SecondaryFontSize));
+            secondary.Text = Loc.Format("typescale.sample_secondary_fmt", Px(SiaFontRoles.Secondary(settings.FontSize)));
         if (Txt("TypeSampleBody") is { } body)
-            body.Text = Loc.Format("typescale.sample_body_fmt", Px(settings.BodyFontSize));
+            body.Text = Loc.Format("typescale.sample_body_fmt", Px(SiaFontRoles.Body(settings.FontSize)));
         if (Txt("TypeSampleCardTitle") is { } cardTitle)
-            cardTitle.Text = Loc.Format("typescale.sample_card_fmt", Px(settings.CardTitleFontSize));
+            cardTitle.Text = Loc.Format("typescale.sample_card_fmt", Px(SiaFontRoles.CardTitle(settings.FontSize)));
         if (Txt("TypeSampleMainTitle") is { } mainTitle)
-            mainTitle.Text = Loc.Format("typescale.sample_main_fmt", Px(settings.MainTitleFontSize));
+            mainTitle.Text = Loc.Format("typescale.sample_main_fmt", Px(SiaFontRoles.MainTitle(settings.FontSize)));
     }
 
     private void ApplyIconSize()
@@ -281,73 +180,13 @@ public partial class MainWindow : Window
     }
 
     /// <summary>Единственный UI-вход запуска SiaUpdater — ICON-008 в шапке главного окна.</summary>
-    private void OnHeaderUpdateClick(object? sender, RoutedEventArgs e) => CheckForUpdatesFromHeader();
-
-    /// <summary>Ручная проверка обновлений из шапки: реальный запуск штатного SiaUpdater с окном.</summary>
-    public UpdaterLaunchResult CheckForUpdatesFromHeader()
-    {
-        var result = UpdaterLauncher.TryLaunch();
-        if (result.Started)
-            SetHeaderUpdateStatus("settings.update_started");
-        else if (result.Missing)
-            SetHeaderUpdateStatus("settings.updater_missing");
-        else
-            SetHeaderUpdateStatus("settings.updater_failed", result.Error ?? "");
-        return result;
-    }
-
-    private void SetHeaderUpdateStatus(string key, string? argument = null)
-    {
-        _headerUpdateKey = key;
-        _headerUpdateArgument = argument;
-        RefreshHeaderUpdateStatus();
-    }
-
-    private void OnLocalizerChanged(object? sender, PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(RefreshHeaderUpdateStatus);
-
-    private void RefreshHeaderUpdateStatus()
-    {
-        if (_headerUpdateKey is not null) SetStatus(HeaderUpdateStatusText);
-    }
-
-    private string HeaderUpdateStatusText => _headerUpdateKey is null
-        ? ""
-        : _headerUpdateArgument is null
-            ? Loc[_headerUpdateKey]
-            : Loc.Format(_headerUpdateKey, _headerUpdateArgument);
-
-    private void OnSettingsClick(object? sender, RoutedEventArgs e) => ShowSettings();
-
-    /// <summary>Настройки — обычная немодальная форма: только Show(), без ShowDialog().</summary>
-    public void ShowSettings()
-    {
-        if (_settingsWindow is { IsVisible: true })
-        {
-            _settingsWindow.Activate();
-            return;
-        }
-
-        var window = new SettingsWindow(this);
-        _settingsWindow = window;
-        window.Closed += (_, _) =>
-        {
-            if (ReferenceEquals(_settingsWindow, window)) _settingsWindow = null;
-        };
-        window.Show();
-        window.Activate();
-        UpdatePipeStatus();
-    }
-
-    private void OnOpenSiteClick(object? sender, RoutedEventArgs e) => OpenUrl("https://siaplc.ru");
-    private void OnOpenAuthorClick(object? sender, RoutedEventArgs e) => OpenUrl("https://vk.ru");
-
-    private static void OpenUrl(string url)
-    {
-        try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-        catch { /* ссылка не критична для работы */ }
-    }
-
     private void SetStatus(string text)
+    {
+        ShowStatus(text);
+        _owner.SetStatus(text);
+    }
+
+    public void ShowStatus(string text)
     {
         if (this.FindControl<TextBlock>("StatusText") is { } status) status.Text = text;
     }
@@ -356,62 +195,6 @@ public partial class MainWindow : Window
     private TextBlock? Txt(string name) => this.FindControl<TextBlock>(name);
     private Slider? Sld(string name) => this.FindControl<Slider>(name);
     private Path? Ico(string name) => this.FindControl<Path>(name);
-
-    protected override void OnOpened(EventArgs e)
-    {
-        base.OnOpened(e);
-        UpdateMaxIcon();
-        if (RuntimeSettings.Current.OpenMaximized) WindowState = WindowState.Maximized;
-        else ApplyWindowZoomSizing(RuntimeSettings.Current.ZoomScale);
-    }
-
-    protected override void OnClosed(EventArgs e)
-    {
-        RuntimeSettings.Changed -= OnRuntimeSettingsChanged;
-        Localizer.Instance.PropertyChanged -= OnLocalizerChanged;
-        _pipePulseTimer.Stop();
-        _pipe.Activity -= OnPipeActivity;
-        _pipe.ConnectionsChanged -= OnPipeConnectionsChanged;
-        _pipe.Dispose();
-        base.OnClosed(e);
-    }
-
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == WindowStateProperty)
-        {
-            UpdateMaxIcon();
-            if (WindowState == WindowState.Normal)
-                Dispatcher.UIThread.Post(() => ApplyWindowZoomSizing(RuntimeSettings.Current.ZoomScale));
-        }
-    }
-
-    private void UpdateMaxIcon()
-    {
-        if (this.FindControl<Path>("MaxIcon") is { } maxIcon)
-        {
-            maxIcon.Data = StreamGeometry.Parse(WindowState == WindowState.Maximized ? RestoreIconGeometry : MaxIconGeometry);
-        }
-    }
-
-    private void OnHeaderPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
-        if (e.ClickCount == 2)
-        {
-            ToggleMaximize();
-            return;
-        }
-        BeginMoveDrag(e);
-    }
-
-    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void ToggleMaximize()
-        => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-    private void OnMaximizeClick(object? sender, RoutedEventArgs e) => ToggleMaximize();
-    private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
     // ------------------------------------------------------------------ именованный канал \\.\pipe\sia.blank
 
@@ -442,11 +225,9 @@ public partial class MainWindow : Window
         _pipeConnections = count;
     }
 
-    private void UpdatePipeStatus()
-    {
-        // Канон: IPC-статус показывается не в подвале, а в карточке «О программе» настроек.
-        _settingsWindow?.UpdateIpcStatus(_pipe.PipeName, _pipeCommandCount);
-    }
+    public int CommandCount => _pipeCommandCount;
+
+    private void UpdatePipeStatus() { }
 
     private Task<JsonObject> HandlePipeAsync(JsonObject request, CancellationToken cancellationToken)
         => OnUiAsync(() => ExecutePipeCommand(request));
@@ -516,11 +297,12 @@ public partial class MainWindow : Window
             case "theme":
             {
                 string theme = Arg(request, "theme", "id", "value");
-                if (!ThemeManager.Has(theme))
+                var spec = SiaThemeRuntime.Find(theme);
+                if (spec is null || !_owner.Runtime.Descriptor.Themes.Ordered.Contains(spec.Id, StringComparer.Ordinal))
                 {
                     return ErrorState(Loc.Format("msg.unknown_theme_fmt", theme));
                 }
-                SelectTheme(theme);
+                _owner.SelectTheme(spec.Id);
                 return BuildPipeState();
             }
 
@@ -530,11 +312,11 @@ public partial class MainWindow : Window
             case "lang":
             {
                 string language = Arg(request, "language", "lang", "code", "value").ToLowerInvariant();
-                if (!Localizer.Instance.HasLanguage(language))
+                if (!_owner.Runtime.Descriptor.Languages.Ordered.Contains(language, StringComparer.Ordinal))
                 {
                     return ErrorState(Loc.Format("msg.unknown_language_fmt", language));
                 }
-                SelectLanguage(language);
+                _owner.SelectLanguage(language);
                 return BuildPipeState();
             }
 
@@ -579,14 +361,14 @@ public partial class MainWindow : Window
             case "zoom_step":
             case "zoom_click":
             {
-                if (_settingsWindow is not { IsVisible: true })
+                var openForZoom = _owner.CurrentSettingsWindow;
+                if (openForZoom is not { IsVisible: true })
                     return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "settings window"));
                 string direction = Arg(request, "direction", "dir", "value").ToLowerInvariant();
-                string buttonName = direction is "out" or "minus" or "-" or "-1" or "down" or "decrease"
-                    ? "ZoomMinusButton"
-                    : "ZoomPlusButton";
-                if (_settingsWindow.FindControl<Button>(buttonName) is not { } stepButton)
-                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", buttonName));
+                bool minus = direction is "out" or "minus" or "-" or "-1" or "down" or "decrease";
+                Button? stepButton = minus ? openForZoom.ZoomMinusButton : openForZoom.ZoomPlusButton;
+                if (stepButton is null)
+                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "zoom step"));
                 stepButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 return BuildPipeState();
             }
@@ -594,11 +376,8 @@ public partial class MainWindow : Window
             case "check_update":
             case "check_for_updates":
             {
-                // Дублирующей кнопки в настройках больше нет: проверка идёт через ICON-008 шапки,
-                // доступный всегда, независимо от открытых вспомогательных окон.
-                if (this.FindControl<Button>("HeaderUpdateButton") is not { } updateButton)
-                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "HeaderUpdateButton"));
-                updateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                // Единственный вход — иконка действия updates.check в шапке SiaShellWindow (ядра).
+                _owner.InvokeCommand(SiaGlobe.UI.Kit.Contracts.SiaBuiltInCommands.UpdatesCheck);
                 return BuildPipeState();
             }
 
@@ -606,17 +385,17 @@ public partial class MainWindow : Window
             case "settings":
             case "settings_window":
             {
-                ShowSettings();
+                _owner.ShowSettings();
                 var state = BuildPipeState();
-                state["settings_open"] = _settingsWindow is { IsVisible: true };
+                state["settings_open"] = _owner.CurrentSettingsWindow is { IsVisible: true };
                 return state;
             }
 
             case "close_settings":
             {
-                _settingsWindow?.Close();
+                _owner.CurrentSettingsWindow?.Close();
                 var state = BuildPipeState();
-                state["settings_open"] = _settingsWindow is { IsVisible: true };
+                state["settings_open"] = _owner.CurrentSettingsWindow is { IsVisible: true };
                 return state;
             }
 
@@ -624,9 +403,9 @@ public partial class MainWindow : Window
             case "screenshot":
             {
                 string target = TryString(request, "window").Trim().ToLowerInvariant();
-                Window window = target.StartsWith("settings") && _settingsWindow is { IsVisible: true }
-                    ? _settingsWindow
-                    : this;
+                Window window = target.StartsWith("settings") && _owner.CurrentSettingsWindow is { IsVisible: true } openShot
+                    ? openShot
+                    : _owner;
                 string output = TryString(request, "path").Trim();
                 if (output.Length == 0)
                     output = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sia-blank-shots", $"sia-blank-{target}-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
@@ -645,16 +424,16 @@ public partial class MainWindow : Window
                     ["path"] = output,
                     ["width"] = width,
                     ["height"] = height,
-                    ["window"] = ReferenceEquals(window, this) ? "main" : "settings",
+                    ["window"] = ReferenceEquals(window, _owner) ? "main" : "settings",
                     ["version"] = AppVersion,
-                    ["font_size"] = RuntimeSettings.Current.FontSize,
-                    ["zoom"] = RuntimeSettings.Current.Zoom,
-                    ["zoom_scale"] = Math.Round(RuntimeSettings.Current.ZoomScale, 2),
-                    ["ui_scale"] = Math.Round(RuntimeSettings.Current.ZoomScale, 2),
-                    ["body_font_size"] = RuntimeSettings.Current.BodyFontSize,
-                    ["secondary_font_size"] = RuntimeSettings.Current.SecondaryFontSize,
-                    ["card_title_font_size"] = RuntimeSettings.Current.CardTitleFontSize,
-                    ["main_title_font_size"] = RuntimeSettings.Current.MainTitleFontSize,
+                    ["font_size"] = _owner.Runtime.State.FontSize,
+                    ["zoom"] = _owner.Runtime.State.Zoom,
+                    ["zoom_scale"] = Math.Round(_owner.Runtime.State.ZoomScale, 2),
+                    ["ui_scale"] = Math.Round(_owner.Runtime.State.ZoomScale, 2),
+                    ["body_font_size"] = SiaFontRoles.Body(_owner.Runtime.State.FontSize),
+                    ["secondary_font_size"] = SiaFontRoles.Secondary(_owner.Runtime.State.FontSize),
+                    ["card_title_font_size"] = SiaFontRoles.CardTitle(_owner.Runtime.State.FontSize),
+                    ["main_title_font_size"] = SiaFontRoles.MainTitle(_owner.Runtime.State.FontSize),
                 };
             }
 
@@ -674,7 +453,7 @@ public partial class MainWindow : Window
 
             case "scroll_root":
             {
-                if (this.FindControl<ScrollViewer>("RootZoomScroll") is not { } outer)
+                if (_owner.RootScrollViewer is not { } outer)
                     return ErrorState("область прокрутки масштабированного окна не найдена");
                 double.TryParse(TryString(request, "x"), NumberStyles.Float, CultureInfo.InvariantCulture, out double scrollX);
                 double.TryParse(TryString(request, "y"), NumberStyles.Float, CultureInfo.InvariantCulture, out double scrollY);
@@ -693,8 +472,9 @@ public partial class MainWindow : Window
 
             case "scroll_settings":
             {
-                if (_settingsWindow is not { IsVisible: true }) return ErrorState("окно настроек не открыто");
-                if (_settingsWindow.FindControl<ScrollViewer>("SettingsScroll") is not { } inner)
+                var openScroll = _owner.CurrentSettingsWindow;
+                if (openScroll is not { IsVisible: true }) return ErrorState("окно настроек не открыто");
+                if (openScroll.SettingsScrollViewer is not { } inner)
                     return ErrorState("область прокрутки настроек не найдена");
                 double.TryParse(TryString(request, "y"), NumberStyles.Float, CultureInfo.InvariantCulture, out double scrollY);
                 double maxY = Math.Max(0, inner.Extent.Height - inner.Viewport.Height);
@@ -721,18 +501,18 @@ public partial class MainWindow : Window
 
     private void ShowFromPipe()
     {
-        if (WindowState == WindowState.Minimized)
+        if (_owner.WindowState == Avalonia.Controls.WindowState.Minimized)
         {
-            WindowState = WindowState.Normal;
+            _owner.WindowState = Avalonia.Controls.WindowState.Normal;
         }
-        if (!IsVisible)
+        if (!_owner.IsVisible)
         {
-            Show();
+            _owner.Show();
         }
-        Topmost = true;
-        Topmost = false;
-        Activate();
-        Focus();
+        _owner.Topmost = true;
+        _owner.Topmost = false;
+        _owner.Activate();
+        _owner.Focus();
     }
 
     private JsonObject ErrorState(string error)
@@ -766,13 +546,11 @@ public partial class MainWindow : Window
             }
             zoom = Math.Clamp(Math.Round(parsedZoom / 0.05) * 0.05, 0.8, 1.4);
         }
-        if (font.HasValue || zoom.HasValue)
+        if (font.HasValue) _owner.Runtime.SetBaseFontSize(font.Value);
+        if (zoom.HasValue)
         {
-            RuntimeSettings.Update(state =>
-            {
-                if (font.HasValue) state.FontSize = font.Value;
-                if (zoom.HasValue) state.Zoom = zoom.Value;
-            });
+            double snapped = Math.Round(zoom.Value / 0.05) * 0.05;
+            _owner.Runtime.SetZoom(snapped);
         }
         return BuildPipeState();
     }
@@ -800,14 +578,8 @@ public partial class MainWindow : Window
             }
             max = parsedMax;
         }
-        if (start.HasValue || max.HasValue)
-        {
-            RuntimeSettings.Update(state =>
-            {
-                if (start.HasValue) state.StartInTray = start.Value;
-                if (max.HasValue) state.OpenMaximized = max.Value;
-            });
-        }
+        if (start.HasValue) _owner.Runtime.SetStartInTray(start.Value);
+        if (max.HasValue) _owner.Runtime.SetOpenMaximized(max.Value);
         return BuildPipeState();
     }
 
@@ -1077,15 +849,18 @@ public partial class MainWindow : Window
 
     private JsonObject BuildPipeState()
     {
-        string theme = ThemeManager.Current.Id;
+        var runtime = _owner.Runtime;
+        var state = runtime.State;
+        string theme = SiaThemeRuntime.Current.Id;
         string language = Localizer.Instance.Language;
         var themeIds = new JsonArray();
-        foreach (var item in ThemeManager.Themes) themeIds.Add(item.Id);
+        foreach (string item in runtime.Descriptor.Themes.Ordered) themeIds.Add(item);
         var languageIds = new JsonArray();
-        foreach (string code in Localizer.Instance.Languages) languageIds.Add(code);
+        foreach (string code in runtime.Descriptor.Languages.Ordered) languageIds.Add(code);
         var updateCandidates = new JsonArray();
         foreach (string candidate in UpdaterLauncher.CandidatePaths()) updateCandidates.Add(candidate);
-        var openSettings = _settingsWindow is { IsVisible: true } ? _settingsWindow : null;
+        var openSettings = _owner.CurrentSettingsWindow;
+        bool settingsOpen = openSettings is { IsVisible: true };
 
         return new JsonObject
         {
@@ -1094,42 +869,46 @@ public partial class MainWindow : Window
             ["version"] = AppVersion,
             ["pid"] = Environment.ProcessId,
             ["uptime_s"] = Math.Round((DateTime.Now - _startedAt).TotalSeconds, 1),
+            ["ui_core"] = "SiaGlobe.UI.Kit",
+            ["ui_manifest_sha256"] = runtime.Descriptor.NormalizedHash,
             ["theme"] = theme,
-            ["theme_name"] = ThemeManager.Current.DisplayName,
+            ["theme_name"] = SiaThemeRuntime.Current.DisplayName,
             ["themes"] = themeIds,
             ["language"] = language,
             ["language_name"] = Loc["lang." + language + "_tip"],
             ["languages"] = languageIds,
-            ["font_size"] = RuntimeSettings.Current.FontSize,
-            ["zoom"] = RuntimeSettings.Current.Zoom,
-            ["zoom_scale"] = Math.Round(RuntimeSettings.Current.ZoomScale, 2),
-            ["ui_scale"] = Math.Round(RuntimeSettings.Current.ZoomScale, 2),
-            ["body_font_size"] = RuntimeSettings.Current.BodyFontSize,
-            ["secondary_font_size"] = RuntimeSettings.Current.SecondaryFontSize,
-            ["card_title_font_size"] = RuntimeSettings.Current.CardTitleFontSize,
-            ["main_title_font_size"] = RuntimeSettings.Current.MainTitleFontSize,
-            ["start_in_tray"] = RuntimeSettings.Current.StartInTray,
-            ["open_maximized"] = RuntimeSettings.Current.OpenMaximized,
-            ["settings_open"] = _settingsWindow is { IsVisible: true },
-            ["settings_zoom_percent"] = (int)Math.Round(RuntimeSettings.Current.ZoomScale * 100),
-            ["main_window_x"] = Position.X,
-            ["main_window_y"] = Position.Y,
-            ["main_window_width"] = Math.Round(Bounds.Width, 2),
-            ["main_window_height"] = Math.Round(Bounds.Height, 2),
-            ["settings_window_x"] = openSettings?.Position.X ?? 0,
-            ["settings_window_y"] = openSettings?.Position.Y ?? 0,
-            ["settings_window_width"] = openSettings is null ? 0 : Math.Round(openSettings.Bounds.Width, 2),
-            ["settings_window_height"] = openSettings is null ? 0 : Math.Round(openSettings.Bounds.Height, 2),
-            ["zoom_minus_enabled"] = openSettings?.FindControl<Button>("ZoomMinusButton")?.IsEnabled ?? false,
-            ["zoom_plus_enabled"] = openSettings?.FindControl<Button>("ZoomPlusButton")?.IsEnabled ?? false,
-            ["update_status"] = HeaderUpdateStatusText,
-            ["update_entry"] = "header:HeaderUpdateButton",
-            ["header_update_button_present"] = this.FindControl<Button>("HeaderUpdateButton") is not null,
-            ["settings_update_button_present"] = openSettings?.FindControl<Button>("UpdateButton") is not null,
+            ["font_size"] = state.FontSize,
+            ["zoom"] = state.Zoom,
+            ["zoom_scale"] = Math.Round(state.ZoomScale, 2),
+            ["ui_scale"] = Math.Round(state.ZoomScale, 2),
+            ["body_font_size"] = SiaFontRoles.Body(state.FontSize),
+            ["secondary_font_size"] = SiaFontRoles.Secondary(state.FontSize),
+            ["card_title_font_size"] = SiaFontRoles.CardTitle(state.FontSize),
+            ["main_title_font_size"] = SiaFontRoles.MainTitle(state.FontSize),
+            ["start_in_tray"] = state.StartInTray,
+            ["open_maximized"] = state.OpenMaximized,
+            ["settings_open"] = settingsOpen,
+            ["settings_zoom_percent"] = (int)Math.Round(state.ZoomScale * 100),
+            ["main_window_x"] = _owner.Position.X,
+            ["main_window_y"] = _owner.Position.Y,
+            ["main_window_width"] = Math.Round(_owner.Bounds.Width, 2),
+            ["main_window_height"] = Math.Round(_owner.Bounds.Height, 2),
+            ["settings_window_x"] = settingsOpen ? openSettings!.Position.X : 0,
+            ["settings_window_y"] = settingsOpen ? openSettings!.Position.Y : 0,
+            ["settings_window_width"] = settingsOpen ? Math.Round(openSettings!.Bounds.Width, 2) : 0,
+            ["settings_window_height"] = settingsOpen ? Math.Round(openSettings!.Bounds.Height, 2) : 0,
+            ["zoom_minus_enabled"] = openSettings?.ZoomMinusButton?.IsEnabled ?? false,
+            ["zoom_plus_enabled"] = openSettings?.ZoomPlusButton?.IsEnabled ?? false,
+            ["font_slider_present"] = openSettings?.FontSlider is not null,
+            ["settings_general_visible"] = openSettings is not null && runtime.Descriptor.Settings.GeneralItems.Count > 0,
+            ["update_status"] = _owner.StatusText,
+            ["update_entry"] = "header:" + (_owner.UpdateActionButton?.Name ?? "UpdateAction"),
+            ["header_update_button_present"] = _owner.UpdateActionButton is not null,
+            ["settings_update_button_present"] = false,
             ["update_candidates"] = updateCandidates,
             ["update_registry_dir"] = UpdaterLauncher.TryReadRegistryPublishDir() ?? "",
             ["update_arguments"] = UpdaterLauncher.BuildArguments(),
-            ["status"] = this.FindControl<TextBlock>("StatusText")?.Text ?? "",
+            ["status"] = _owner.StatusText,
             ["demo"] = BuildDemoState(),
             ["actions"] = new JsonArray("apply", "cancel", "small", "normal", "large", "update"),
             ["icon_sizes"] = new JsonArray(16, 24, 32, 48),

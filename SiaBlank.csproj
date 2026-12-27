@@ -7,9 +7,9 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>SiaBlank</AssemblyName>
     <RootNamespace>SiaBlank</RootNamespace>
-    <Version>0.1.47</Version>
-    <FileVersion>0.1.47</FileVersion>
-    <AssemblyVersion>0.1.47</AssemblyVersion>
+    <Version>0.1.48</Version>
+    <FileVersion>0.1.48</FileVersion>
+    <AssemblyVersion>0.1.48</AssemblyVersion>
     <Product>SiaBlank</Product>
     <FileDescription>Демо-болванка Sia: три языка, три темы и все элементы формы</FileDescription>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -30,7 +30,11 @@
     <PackageReference Include="SkiaSharp" Version="3.119.4" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\SiaKitsLab\Kits\SiaGlobe.UI.Kit\SiaGlobe.UI.Kit.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="themes\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="lang\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="ui.manifest.json" />
   </ItemGroup>
 </Project>

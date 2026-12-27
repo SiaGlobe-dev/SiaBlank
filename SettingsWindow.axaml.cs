@@ -22,8 +22,8 @@ namespace SiaBlank;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    private const double TitleBarHeight = 56;
     private readonly MainWindow _owner;
+    private readonly double _widthAtScaleOne;
     private readonly double _heightAtScaleOne;
     private bool _loading = true;
 
@@ -36,7 +36,8 @@ public partial class SettingsWindow : Window
         DataContext = this;
         // 940 — ширина эталона; 712 — естественная высота содержимого этой компактной демо-формы,
         // чтобы внизу не оставалось пустого «хвоста». При смене масштаба высота следует за содержимым.
-        WindowChrome.ApplyWorkAreaFit(this, 940, 712, 760, 600);
+        WindowChrome.ApplyWorkAreaFit(this, 940, 860, 760, 600);
+        _widthAtScaleOne = Width;
         _heightAtScaleOne = Height;
         _owner = owner;
         var titleBar = this.FindControl<Border>("TitleBar");
@@ -165,25 +166,28 @@ public partial class SettingsWindow : Window
 
     private void ApplyScale()
     {
-        double scale = Math.Clamp(RuntimeSettings.Current.Zoom, 0.8, 1.4);
+        // Та же единая пропорция, что у главного окна: K = Zoom × FontSize / 20.
+        // SettingsScaleHost охватывает всю форму, включая её заголовок.
+        double scale = RuntimeSettings.Current.UiScale;
         var host = this.FindControl<LayoutTransformControl>("SettingsScaleHost");
         if (host is not null)
             host.LayoutTransform = Math.Abs(scale - 1.0) < 0.001 ? null : new ScaleTransform(scale, scale);
         if (WindowState != WindowState.Normal || _loading) return;
 
-        double contentAtScaleOne = Math.Max(0, _heightAtScaleOne - TitleBarHeight);
-        double desired = TitleBarHeight + contentAtScaleOne * scale;
-        double minHeight = Math.Max(1, MinHeight);
-        double max = Math.Max(minHeight, WindowChrome.WorkAreaHeightLimit(this));
-        double target = Math.Clamp(desired, minHeight, max);
+        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
+        double workWidth = screen is { Scaling: > 0 } ? screen.WorkingArea.Width / screen.Scaling : 1920;
+        double maxWidth = Math.Floor(workWidth * 0.94);
+        double maxHeight = Math.Max(1, WindowChrome.WorkAreaHeightLimit(this));
+        double targetWidth = Math.Clamp(_widthAtScaleOne * scale, Math.Max(1, MinWidth), Math.Max(Math.Max(1, MinWidth), maxWidth));
+        double targetHeight = Math.Clamp(_heightAtScaleOne * scale, Math.Max(1, MinHeight), Math.Max(Math.Max(1, MinHeight), maxHeight));
         double oldHeight = Height;
-        if (Math.Abs(target - oldHeight) <= 0.5) return;
-        Height = target;
+        if (Math.Abs(targetWidth - Width) <= 0.5 && Math.Abs(targetHeight - oldHeight) <= 0.5) return;
+        Width = targetWidth;
+        Height = targetHeight;
         if (IsVisible)
         {
-            var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
             double scaling = screen?.Scaling is > 0 ? screen.Scaling : 1.0;
-            int shift = (int)Math.Round((target - oldHeight) * scaling / 2.0);
+            int shift = (int)Math.Round((targetHeight - oldHeight) * scaling / 2.0);
             Position = new PixelPoint(Position.X, Position.Y - shift);
         }
     }

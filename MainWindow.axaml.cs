@@ -15,6 +15,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using SiaBlank.Services;
 
@@ -496,6 +497,53 @@ public partial class MainWindow : Window
                 return state;
             }
 
+            // Снимок окна самой Avalonia — для живой проверки темы, языка и типографики.
+            case "screenshot":
+            {
+                string target = TryString(request, "window").Trim().ToLowerInvariant();
+                Window window = target.StartsWith("settings") && _settingsWindow is { IsVisible: true }
+                    ? _settingsWindow
+                    : this;
+                string output = TryString(request, "path").Trim();
+                if (output.Length == 0)
+                    output = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "sia-blank-shots", $"sia-blank-{target}-{DateTime.Now:yyyyMMdd-HHmmss-fff}.png");
+                output = System.IO.Path.GetFullPath(output);
+                int width = (int)Math.Round(window.Bounds.Width);
+                int height = (int)Math.Round(window.Bounds.Height);
+                if (width <= 0 || height <= 0)
+                    return ErrorState("окно ещё не разложено");
+                System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output)!);
+                var bitmap = new RenderTargetBitmap(new PixelSize(width, height), new Vector(96, 96));
+                bitmap.Render(window.Content as Control ?? window);
+                bitmap.Save(output, new PngBitmapEncoderOptions());
+                return new JsonObject
+                {
+                    ["ok"] = true,
+                    ["path"] = output,
+                    ["width"] = width,
+                    ["height"] = height,
+                    ["window"] = ReferenceEquals(window, this) ? "main" : "settings",
+                    ["version"] = AppVersion,
+                    ["font_size"] = RuntimeSettings.Current.FontSize,
+                    ["zoom"] = RuntimeSettings.Current.Zoom,
+                    ["ui_scale"] = Math.Round(RuntimeSettings.Current.UiScale, 2),
+                };
+            }
+
+            case "scroll_main":
+            {
+                if (this.FindControl<ScrollViewer>("MainScroll") is not { } scrollViewer)
+                    return ErrorState("область прокрутки не найдена");
+                int.TryParse(TryString(request, "y"), out int scrollY);
+                double max = Math.Max(0, scrollViewer.Extent.Height - scrollViewer.Viewport.Height);
+                scrollViewer.Offset = new Vector(0, Math.Clamp(scrollY, 0, max));
+                var state = BuildPipeState();
+                state["scroll_y"] = Math.Round(scrollViewer.Offset.Y, 2);
+                state["extent_height"] = Math.Round(scrollViewer.Extent.Height, 2);
+                state["viewport_height"] = Math.Round(scrollViewer.Viewport.Height, 2);
+                return state;
+            }
+
             default:
                 return new JsonObject
                 {
@@ -504,7 +552,7 @@ public partial class MainWindow : Window
                     ["known"] = new JsonArray(
                         "ping", "version", "state", "info", "show", "window",
                         "set_theme", "set_language", "set_display", "set_options",
-                        "set_demo", "set_control", "action", "open_settings", "close_settings"),
+                        "set_demo", "set_control", "action", "open_settings", "close_settings", "screenshot", "scroll_main"),
                 };
         }
     }

@@ -11,19 +11,19 @@
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.caption">
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="16"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.small">
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="16"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.mono">
       <Setter Property="FontFamily" Value="{DynamicResource FlMonoFont}"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="16"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="Ellipse.pipeDot">
@@ -52,7 +52,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource FlLineStrongBrush}"/>
       <Setter Property="Background" Value="{DynamicResource FlPanelAltBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="18"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Padding" Value="12,7"/>
       <Setter Property="FocusAdorner" Value="{x:Null}"/>
@@ -106,8 +106,8 @@
       <Setter Property="BorderBrush" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="1.5"/>
       <Setter Property="Padding" Value="9,4"/>
-      <Setter Property="FontSize" Value="13"/>
-      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="FontWeight" Value="Normal"/>
       <Setter Property="MinHeight" Value="30"/>
     </Style>
     <Style Selector="Button.langBtn:pointerover /template/ ContentPresenter, Button.themeBtn:pointerover /template/ ContentPresenter">
@@ -146,7 +146,7 @@
       <Setter Property="Padding" Value="0"/>
       <Setter Property="MinHeight" Value="0"/>
       <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="16"/>
       <Setter Property="FontWeight" Value="Bold"/>
     </Style>
     <Style Selector="Button.link:pointerover /template/ ContentPresenter">
@@ -160,7 +160,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource FlLineStrongBrush}"/>
       <Setter Property="BorderThickness" Value="1.5"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="18"/>
       <Setter Property="Padding" Value="10,6"/>
       <Setter Property="MinHeight" Value="36"/>
     </Style>
@@ -174,7 +174,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource FlLineStrongBrush}"/>
       <Setter Property="BorderThickness" Value="1.5"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="18"/>
       <Setter Property="Padding" Value="10,6"/>
       <Setter Property="MinHeight" Value="36"/>
     </Style>
@@ -182,7 +182,7 @@
          Форма из FlButtonRadius: LUMA-1/KIBER-7/QUBIT-11 мягкая, VECTRA-9 квадратная. -->
     <Style Selector="CheckBox">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="18"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <ControlTemplate>
@@ -222,11 +222,11 @@
     </Style>
     <Style Selector="ToggleSwitch">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="18"/>
     </Style>
     <Style Selector="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="18"/>
     </Style>
     <!-- Эталон SiaVolumeControl: собственный Slider.aged, единая ровная дорожка и крупный бегунок. -->
     <Style Selector="Slider.aged">

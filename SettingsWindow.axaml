@@ -4,34 +4,34 @@
         xmlns:controls="using:SiaBlank.Controls"
         x:Class="SiaBlank.SettingsWindow"
         Title="{Binding Loc[settings.window_title]}"
-        Width="940" Height="712" MinWidth="760" MinHeight="600"
+        Width="940" Height="860" MinWidth="760" MinHeight="600"
         ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen"
         WindowDecorations="None"
         TransparencyLevelHint="Transparent" Background="Transparent"
-        FontFamily="{DynamicResource FlUiFont}" FontSize="16">
+        FontFamily="{DynamicResource FlUiFont}" FontSize="18">
 
   <Window.Styles>
     <Style Selector="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.cardTitle">
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="22"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.caption">
-      <Setter Property="FontSize" Value="12"/>
-      <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="TextBlock.small">
-      <Setter Property="FontSize" Value="12.5"/>
-      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style Selector="TextBlock.aboutLine">
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="16"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -41,10 +41,10 @@
       <Setter Property="BorderBrush" Value="{DynamicResource FlLineBrush}"/>
       <Setter Property="BorderThickness" Value="1.5"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
-      <Setter Property="Padding" Value="14,5"/>
-      <Setter Property="MinHeight" Value="32"/>
-      <Setter Property="FontSize" Value="13"/>
-      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="MinHeight" Value="38"/>
+      <Setter Property="FontSize" Value="18"/>
+      <Setter Property="FontWeight" Value="Normal"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="Button.choice:pointerover /template/ ContentPresenter">
@@ -64,9 +64,9 @@
       <Setter Property="BorderThickness" Value="2"/>
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Padding" Value="14,8"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="18"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="MinHeight" Value="36"/>
+      <Setter Property="MinHeight" Value="40"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="Button.tool:pointerover">
@@ -82,7 +82,7 @@
       <Setter Property="Padding" Value="0"/>
       <Setter Property="MinHeight" Value="0"/>
       <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="16"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
@@ -102,7 +102,7 @@
     </Style>
     <Style Selector="Button.sysBtn TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource FlHeaderTextBrush}"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="18"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
@@ -115,7 +115,7 @@
     <Style Selector="CheckBox">
       <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
-      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontSize" Value="18"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style Selector="CheckBox /template/ Border#NormalRectangle">
@@ -123,6 +123,7 @@
     </Style>
   </Window.Styles>
 
+  <LayoutTransformControl x:Name="SettingsScaleHost">
   <Border Background="{DynamicResource FlBorderBrush}"
           CornerRadius="{DynamicResource FlCardRadius}"
           Padding="{DynamicResource FlWindowBorderThickness}" ClipToBounds="True">
@@ -141,7 +142,7 @@
                       StrokeThickness="1.75" StrokeLineCap="Round" StrokeJoin="Round" Fill="Transparent"
                       Stretch="Uniform" Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
-              <TextBlock Text="{Binding Loc[settings.window_title]}" FontSize="17" FontWeight="Bold"
+              <TextBlock Text="{Binding Loc[settings.window_title]}" FontSize="24" FontWeight="Bold"
                          Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,4,0">
@@ -152,8 +153,7 @@
           </Grid>
         </Border>
 
-        <LayoutTransformControl x:Name="SettingsScaleHost" Grid.Row="1">
-          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+          <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <Grid Margin="18,16,18,18" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
 
               <!-- Общие параметры: одна широкая карточка -->
@@ -180,7 +180,7 @@
                   <Border Height="1" Background="{DynamicResource FlLineBrush}"/>
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                      <TextBlock Text="{Binding Loc[settings.update_title]}" FontSize="13" FontWeight="Bold"
+                      <TextBlock Text="{Binding Loc[settings.update_title]}" FontSize="18" FontWeight="SemiBold"
                                  Foreground="{DynamicResource FlTextBrush}"/>
                       <TextBlock x:Name="UpdateStatusText" Classes="small"/>
                     </StackPanel>
@@ -242,8 +242,8 @@
 
             </Grid>
           </ScrollViewer>
-        </LayoutTransformControl>
       </Grid>
     </Border>
   </Border>
+  </LayoutTransformControl>
 </Window>

@@ -343,26 +343,22 @@
 
         <Border Grid.Row="2" MinHeight="38" Background="{DynamicResource FlHeaderBrush}"
                 BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="0,1,0,0" Padding="16,6">
-          <!-- При крупном шрифте авторская строка и индикатор канала не помещаются
-               в одну строку: разводим их по двум строкам, без наложения. -->
-          <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
-            <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+          <!-- Канон подвала: авторство строго по центру окна; справа только версия и канал сборки.
+               Технический статус именованного канала перенесён в настройки, в карточку «О программе». -->
+          <Grid ColumnDefinitions="*,Auto,*" VerticalAlignment="Center">
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
               <TextBlock Text="SiaGlobe © 2026" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold"/>
+              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
               <Button Classes="link" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" VerticalAlignment="Center"/>
+              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
               <TextBlock Text="{Binding Loc[footer.developer]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
               <Button Classes="link" Click="OnOpenAuthorClick" Content="https://vk.ru/siaplc" VerticalAlignment="Center"/>
+              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
               <TextBlock Text="{Binding Loc[footer.license]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
             </StackPanel>
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
-              <Ellipse x:Name="PipeDot" Classes="pipeDot"/>
-              <TextBlock x:Name="PipeStatusText" FontFamily="{DynamicResource FlMonoFont}" FontSize="{DynamicResource FlFontSecondary}"
-                         Foreground="{DynamicResource FlTextBrush}" VerticalAlignment="Center" TextWrapping="NoWrap"/>
-              <TextBlock x:Name="PipeCountText" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlHeaderTextBrush}"
-                         VerticalAlignment="Center" TextWrapping="NoWrap"/>
-              <TextBlock Text="•" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
-              <TextBlock x:Name="VersionText" Foreground="{DynamicResource FlHeaderTextBrush}"
-                         FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold" VerticalAlignment="Center"/>
-            </StackPanel>
+            <TextBlock x:Name="VersionText" Grid.Column="2" Foreground="{DynamicResource FlHeaderTextBrush}"
+                       FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold"
+                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>
         </Border>
       </Grid>

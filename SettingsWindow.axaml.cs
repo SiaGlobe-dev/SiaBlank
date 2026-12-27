@@ -49,6 +49,7 @@ public partial class SettingsWindow : Window
         string version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
         this.FindControl<TextBlock>("AboutVersionText")!.Text = $"v{version} · {UpdaterLauncher.BuildMode}";
         UpdateUpdateStatusText();
+        UpdateIpcStatus(_owner.IpcPipeName, _owner.IpcCommandCount);
         FontSlider.Value = cfg.FontSize;
         StartInTrayCheck.IsChecked = cfg.StartInTray;
         OpenMaximizedCheck.IsChecked = cfg.OpenMaximized;
@@ -107,8 +108,16 @@ public partial class SettingsWindow : Window
     private void OnLocalizerChanged(object? sender, PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(() =>
     {
         UpdateUpdateStatusText();
+        UpdateIpcStatus(_owner.IpcPipeName, _owner.IpcCommandCount);
         UpdateLabels();
     });
+
+    /// <summary>Строка именованного канала в карточке «О программе»; счётчик живёт вместе с PipeServer.</summary>
+    public void UpdateIpcStatus(string pipeName, int commandCount)
+    {
+        if (this.FindControl<TextBlock>("SettingsIpcStatusText") is { } status)
+            status.Text = Loc.Format("settings.ipc_status_fmt", pipeName, commandCount);
+    }
 
     private void UpdateActive()
     {

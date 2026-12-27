@@ -275,6 +275,7 @@
                   <TextBlock Classes="cardTitle" Text="{Binding Loc[settings.about]}"/>
                   <TextBlock x:Name="AboutPurposeText" Text="{Binding Loc[settings.about_purpose]}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold" TextWrapping="Wrap"/>
                   <TextBlock x:Name="AboutVersionText" Classes="small"/>
+                  <TextBlock x:Name="SettingsIpcStatusText" Classes="mono" TextWrapping="Wrap"/>
                   <WrapPanel Orientation="Horizontal" Margin="0,4,0,0">
                     <TextBlock Classes="aboutLine" Text="{Binding Loc[footer.brand]}"/>
                     <Button Classes="link" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" Margin="8,0,0,0"/>

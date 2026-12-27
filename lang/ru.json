@@ -107,6 +107,7 @@
     "settings.open_maximized": "Открывать окно на весь экран",
     "settings.about": "О программе и разработчик",
     "settings.about_purpose": "SiaBlank — демо-болванка Sia: три языка, четыре темы и основные элементы формы.",
+    "settings.ipc_status_fmt": "● \\\\.\\pipe\\{0} · слушает команд: {1}",
     "settings.update_title": "Обновление",
     "settings.check_update": "Проверить обновление",
     "settings.update_note": "Кнопка открывает штатный SiaUpdater для проверки обновлений SiaBlank.",

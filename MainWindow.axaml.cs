@@ -52,6 +52,8 @@ public partial class MainWindow : Window
     private string _pipeLastCommand = "";
 
     public Localizer Loc => Localizer.Instance;
+    public string IpcPipeName => _pipe.PipeName;
+    public int IpcCommandCount => _pipeCommandCount;
     public ObservableCollection<LocalizedOption> Select1Options { get; } = new()
     {
         new("select.1.a"), new("select.1.b"), new("select.1.c"),
@@ -302,6 +304,7 @@ public partial class MainWindow : Window
         };
         window.Show();
         window.Activate();
+        UpdatePipeStatus();
     }
 
     private void OnOpenSiteClick(object? sender, RoutedEventArgs e) => OpenUrl("https://siaplc.ru");
@@ -409,18 +412,8 @@ public partial class MainWindow : Window
 
     private void UpdatePipeStatus()
     {
-        if (this.FindControl<TextBlock>("PipeStatusText") is not { } status) return;
-        status.Text = _pipeActive && _pipeLastCommand.Length > 0
-            ? Loc.Format("pipe.status_active_fmt", _pipe.PipeName, _pipeLastCommand)
-            : Loc.Format("pipe.status_listening_fmt", _pipe.PipeName);
-        if (this.FindControl<TextBlock>("PipeCountText") is { } count)
-        {
-            count.Text = Loc.Format("pipe.command_count_fmt", _pipeCommandCount);
-        }
-        if (this.FindControl<Ellipse>("PipeDot") is { } dot)
-        {
-            dot.Classes.Set("active", _pipeActive);
-        }
+        // Канон: IPC-статус показывается не в подвале, а в карточке «О программе» настроек.
+        _settingsWindow?.UpdateIpcStatus(_pipe.PipeName, _pipeCommandCount);
     }
 
     private Task<JsonObject> HandlePipeAsync(JsonObject request, CancellationToken cancellationToken)

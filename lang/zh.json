@@ -107,6 +107,7 @@
     "settings.open_maximized": "启动时最大化窗口",
     "settings.about": "关于程序与开发者",
     "settings.about_purpose": "SiaBlank — Sia 演示模板：三种语言、四套主题和主要表单控件。",
+    "settings.ipc_status_fmt": "● \\\\.\\pipe\\{0} · 监听中 · 命令：{1}",
     "settings.update_title": "更新",
     "settings.check_update": "检查更新",
     "settings.update_note": "此按钮打开标准 SiaUpdater 检查 SiaBlank 的更新。",

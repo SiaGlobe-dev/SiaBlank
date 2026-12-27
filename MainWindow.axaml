@@ -347,14 +347,14 @@
                Технический статус именованного канала перенесён в настройки, в карточку «О программе». -->
           <Grid ColumnDefinitions="*,Auto,*" VerticalAlignment="Center">
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock Text="SiaGlobe © 2026" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold"/>
-              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
-              <Button Classes="link" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" VerticalAlignment="Center"/>
-              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
-              <TextBlock Text="{Binding Loc[footer.developer]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
-              <Button Classes="link" Click="OnOpenAuthorClick" Content="https://vk.ru/siaplc" VerticalAlignment="Center"/>
-              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
-              <TextBlock Text="{Binding Loc[footer.license]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
+              <TextBlock Text="SiaGlobe © 2026" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold" TextAlignment="Center"/>
+              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <Button Classes="link" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <TextBlock Text="{Binding Loc[footer.developer]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <Button Classes="link" Click="OnOpenAuthorClick" Content="https://vk.ru/siaplc" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <TextBlock Text="{Binding Loc[footer.license]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
             </StackPanel>
             <TextBlock x:Name="VersionText" Grid.Column="2" Foreground="{DynamicResource FlHeaderTextBrush}"
                        FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold"

@@ -17,8 +17,16 @@ public sealed class RuntimeState
     [JsonPropertyName("start_in_tray")] public bool StartInTray { get; set; }
     [JsonPropertyName("open_maximized")] public bool OpenMaximized { get; set; }
 
-    [JsonIgnore]
-    public double UiScale => Math.Clamp(Zoom, 0.8, 1.4) * (Math.Clamp(FontSize, 14, 32) / 20.0);
+    /// <summary>FontSize = BaseFontSize основного рабочего текста, не заголовка.</summary>
+    [JsonIgnore] public double BaseFontSize => UiFontScale.Body(FontSize);
+    [JsonIgnore] public double BodyFontSize => UiFontScale.Body(FontSize);
+    [JsonIgnore] public double SecondaryFontSize => UiFontScale.Secondary(FontSize);
+    [JsonIgnore] public double CardTitleFontSize => UiFontScale.CardTitle(FontSize);
+    [JsonIgnore] public double MainTitleFontSize => UiFontScale.MainTitle(FontSize);
+    /// <summary>Масштаб интерфейса — только геометрия и геометрическое увеличение текста.</summary>
+    [JsonIgnore] public double ZoomScale => Math.Clamp(Zoom, 0.8, 1.4);
+    /// <summary>Совместимое имя для LayoutTransform: теперь равно только Zoom.</summary>
+    [JsonIgnore] public double UiScale => ZoomScale;
 }
 
 public static class RuntimeSettings

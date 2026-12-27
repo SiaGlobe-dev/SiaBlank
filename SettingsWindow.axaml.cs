@@ -166,9 +166,10 @@ public partial class SettingsWindow : Window
 
     private void ApplyScale()
     {
-        // Та же единая пропорция, что у главного окна: K = Zoom × FontSize / 20.
-        // SettingsScaleHost охватывает всю форму, включая её заголовок.
-        double scale = RuntimeSettings.Current.UiScale;
+        // FontSize растит только роли шрифта (глобальные ресурсы FlFont*).
+        // Zoom отдельно масштабирует всю геометрию, включая заголовок настроек.
+        if (Application.Current is { } application) UiFontScale.Apply(application, RuntimeSettings.Current.FontSize);
+        double scale = RuntimeSettings.Current.ZoomScale;
         var host = this.FindControl<LayoutTransformControl>("SettingsScaleHost");
         if (host is not null)
             host.LayoutTransform = Math.Abs(scale - 1.0) < 0.001 ? null : new ScaleTransform(scale, scale);

@@ -121,6 +121,7 @@ public partial class MainWindow : Window
         Localizer.Instance.SetLanguage(code);
         RefreshOptions();
         UpdateActive();
+        UpdateTypeScaleLabels(RuntimeSettings.Current);
         SetStatus(Loc.Format("status.lang", code.ToUpperInvariant()));
         UpdatePipeStatus();
     }
@@ -152,13 +153,32 @@ public partial class MainWindow : Window
         Dispatcher.UIThread.Post(ApplyAppearance);
     }
 
-    /// <summary>Масштаб демо: размер шрифта задаёт базовый коэффициент, масштаб интерфейса — множитель.</summary>
+    /// <summary>
+    /// SiaGlobe.UI.Standard: FontSize = BaseFontSize основного текста и растит
+    /// только четыре роли шрифта. Zoom отдельно масштабирует геометрию и текст.
+    /// </summary>
     public void ApplyAppearance()
     {
+        var settings = RuntimeSettings.Current;
+        if (Application.Current is { } application) UiFontScale.Apply(application, settings.FontSize);
         var host = this.FindControl<LayoutTransformControl>("UiScaleHost");
         if (host is null) return;
-        double scale = RuntimeSettings.Current.UiScale;
+        double scale = settings.ZoomScale;
         host.LayoutTransform = Math.Abs(scale - 1.0) < 0.001 ? null : new ScaleTransform(scale, scale);
+        UpdateTypeScaleLabels(settings);
+    }
+
+    private void UpdateTypeScaleLabels(RuntimeState settings)
+    {
+        static string Px(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+        if (Txt("TypeSampleSecondary") is { } secondary)
+            secondary.Text = Loc.Format("typescale.sample_secondary_fmt", Px(settings.SecondaryFontSize));
+        if (Txt("TypeSampleBody") is { } body)
+            body.Text = Loc.Format("typescale.sample_body_fmt", Px(settings.BodyFontSize));
+        if (Txt("TypeSampleCardTitle") is { } cardTitle)
+            cardTitle.Text = Loc.Format("typescale.sample_card_fmt", Px(settings.CardTitleFontSize));
+        if (Txt("TypeSampleMainTitle") is { } mainTitle)
+            mainTitle.Text = Loc.Format("typescale.sample_main_fmt", Px(settings.MainTitleFontSize));
     }
 
     private void ApplyIconSize()
@@ -526,7 +546,12 @@ public partial class MainWindow : Window
                     ["version"] = AppVersion,
                     ["font_size"] = RuntimeSettings.Current.FontSize,
                     ["zoom"] = RuntimeSettings.Current.Zoom,
-                    ["ui_scale"] = Math.Round(RuntimeSettings.Current.UiScale, 2),
+                    ["zoom_scale"] = Math.Round(RuntimeSettings.Current.ZoomScale, 2),
+                    ["ui_scale"] = Math.Round(RuntimeSettings.Current.ZoomScale, 2),
+                    ["body_font_size"] = RuntimeSettings.Current.BodyFontSize,
+                    ["secondary_font_size"] = RuntimeSettings.Current.SecondaryFontSize,
+                    ["card_title_font_size"] = RuntimeSettings.Current.CardTitleFontSize,
+                    ["main_title_font_size"] = RuntimeSettings.Current.MainTitleFontSize,
                 };
             }
 
@@ -937,7 +962,12 @@ public partial class MainWindow : Window
             ["languages"] = languageIds,
             ["font_size"] = RuntimeSettings.Current.FontSize,
             ["zoom"] = RuntimeSettings.Current.Zoom,
-            ["ui_scale"] = Math.Round(RuntimeSettings.Current.UiScale, 2),
+            ["zoom_scale"] = Math.Round(RuntimeSettings.Current.ZoomScale, 2),
+            ["ui_scale"] = Math.Round(RuntimeSettings.Current.ZoomScale, 2),
+            ["body_font_size"] = RuntimeSettings.Current.BodyFontSize,
+            ["secondary_font_size"] = RuntimeSettings.Current.SecondaryFontSize,
+            ["card_title_font_size"] = RuntimeSettings.Current.CardTitleFontSize,
+            ["main_title_font_size"] = RuntimeSettings.Current.MainTitleFontSize,
             ["start_in_tray"] = RuntimeSettings.Current.StartInTray,
             ["open_maximized"] = RuntimeSettings.Current.OpenMaximized,
             ["settings_open"] = _settingsWindow is { IsVisible: true },

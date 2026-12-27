@@ -17,6 +17,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             RuntimeSettings.Load();
+            UiFontScale.Apply(this, RuntimeSettings.Current.FontSize);
             Localizer.Instance.Initialize(System.IO.Path.Combine(System.AppContext.BaseDirectory, "lang"));
             Localizer.Instance.SetLanguage(RuntimeSettings.Current.Language, persist: false);
             ThemeManager.Initialize(System.IO.Path.Combine(System.AppContext.BaseDirectory, "themes"));

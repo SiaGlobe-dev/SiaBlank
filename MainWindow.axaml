@@ -8,7 +8,7 @@
         WindowStartupLocation="CenterScreen" WindowDecorations="BorderOnly"
         ExtendClientAreaToDecorationsHint="True" ExtendClientAreaTitleBarHeightHint="58"
         TransparencyLevelHint="None" Background="{DynamicResource FlBgBrush}"
-        FontFamily="{DynamicResource FlUiFont}" FontSize="18">
+        FontFamily="{DynamicResource FlUiFont}" FontSize="{DynamicResource FlFontBody}">
 
   <Window.Resources>
     <DataTemplate x:Key="LocalizedItemTemplate">
@@ -25,7 +25,7 @@
       <Grid RowDefinitions="Auto,*,Auto" Background="{DynamicResource FlBgBrush}">
 
         <!-- Стандарт №2: своя векторная шапка; языки, темы, действия и системные кнопки. -->
-        <Border Grid.Row="0" Height="58" Background="{DynamicResource FlHeaderBrush}"
+        <Border Grid.Row="0" MinHeight="58" Background="{DynamicResource FlHeaderBrush}"
                 BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="0,0,0,1"
                 PointerPressed="OnHeaderPointerPressed">
           <Grid ColumnDefinitions="*,Auto,*" Margin="8,0,0,0">
@@ -37,9 +37,9 @@
                       Stretch="Uniform" Width="24" Height="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <StackPanel VerticalAlignment="Center" Spacing="0">
-                <TextBlock Text="{Binding Loc[app.name]}" FontSize="24" FontWeight="Bold"
+                <TextBlock Text="{Binding Loc[app.name]}" FontSize="{DynamicResource FlFontMainTitle}" FontWeight="Bold"
                            Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding Loc[app.subtitle]}" FontSize="16" FontWeight="Normal"
+                <TextBlock Text="{Binding Loc[app.subtitle]}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Normal"
                            Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
               </StackPanel>
             </StackPanel>
@@ -119,10 +119,10 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Grid.Column="0" Spacing="8" MaxWidth="820" HorizontalAlignment="Left">
                   <TextBlock Text="{Binding Loc[hero.kicker]}" Foreground="{DynamicResource FlAccentBrush}"
-                             FontSize="16" FontWeight="Bold"/>
-                  <TextBlock Text="{Binding Loc[hero.title]}" FontSize="24" FontWeight="Bold"
+                             FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold"/>
+                  <TextBlock Text="{Binding Loc[hero.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
-                  <TextBlock Text="{Binding Loc[hero.lead]}" FontSize="16" LineHeight="24"
+                  <TextBlock Text="{Binding Loc[hero.lead]}" FontSize="{DynamicResource FlFontSecondary}"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                   <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
                     <Border Background="{DynamicResource FlAccentSoftBrush}" BorderBrush="{DynamicResource FlAccentBrush}"
@@ -139,9 +139,9 @@
                     </Border>
                   </StackPanel>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Width="220" Spacing="8" Margin="22,0,0,0" VerticalAlignment="Top">
+                <StackPanel Grid.Column="1" Width="260" Spacing="8" Margin="22,0,0,0" VerticalAlignment="Top">
                   <TextBlock Text="{Binding Loc[icon.title]}" Foreground="{DynamicResource FlAccentBrush}"
-                             FontWeight="Bold" FontSize="16" TextWrapping="Wrap"/>
+                             FontWeight="Bold" FontSize="{DynamicResource FlFontSecondary}" TextWrapping="Wrap"/>
                   <Border Background="{DynamicResource FlPanelAltBrush}" BorderBrush="{DynamicResource FlLineBrush}"
                           BorderThickness="1" CornerRadius="{DynamicResource FlCardRadius}" Height="150">
                     <Viewbox x:Name="PreviewIconBox" Width="72" Height="72"
@@ -154,32 +154,32 @@
                     </Viewbox>
                   </Border>
                   <StackPanel Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center">
-                    <Button x:Name="Size16Button" Content="16" Click="OnSizeClick" Tag="16" Padding="9,4" FontSize="18"/>
-                    <Button x:Name="Size24Button" Content="24" Click="OnSizeClick" Tag="24" Padding="9,4" FontSize="18"/>
-                    <Button x:Name="Size32Button" Content="32" Click="OnSizeClick" Tag="32" Padding="9,4" FontSize="18"/>
-                    <Button x:Name="Size48Button" Content="48" Click="OnSizeClick" Tag="48" Padding="9,4" FontSize="18"/>
+                    <Button x:Name="Size16Button" Content="16" Click="OnSizeClick" Tag="16" Padding="9,4" FontSize="{DynamicResource FlFontBody}"/>
+                    <Button x:Name="Size24Button" Content="24" Click="OnSizeClick" Tag="24" Padding="9,4" FontSize="{DynamicResource FlFontBody}"/>
+                    <Button x:Name="Size32Button" Content="32" Click="OnSizeClick" Tag="32" Padding="9,4" FontSize="{DynamicResource FlFontBody}"/>
+                    <Button x:Name="Size48Button" Content="48" Click="OnSizeClick" Tag="48" Padding="9,4" FontSize="{DynamicResource FlFontBody}"/>
                   </StackPanel>
-                  <TextBlock Text="{Binding Loc[icon.caption]}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[icon.note]}" FontSize="16" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[icon.caption]}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}"/>
+                  <TextBlock Text="{Binding Loc[icon.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                 </StackPanel>
               </Grid>
             </controls:ThemeCard>
 
-            <!-- Живой пример шкалы SiaGlobe.UI.Standard при базе 20 px. -->
+            <!-- SiaGlobe.UI.Standard: роли считаются напрямую от BaseFontSize. -->
             <controls:ThemeCard Classes="card" Padding="24,20">
               <StackPanel Spacing="10">
-                <TextBlock Text="{Binding Loc[typescale.title]}" FontSize="22" FontWeight="Bold"
+                <TextBlock Text="{Binding Loc[typescale.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                            Foreground="{DynamicResource FlTextBrush}"/>
-                <TextBlock Text="{Binding Loc[typescale.note]}" FontSize="16"
-                           Foreground="{DynamicResource FlTextBrush}"/>
+                <TextBlock Text="{Binding Loc[typescale.note]}" FontSize="{DynamicResource FlFontSecondary}"
+                           Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                 <WrapPanel Orientation="Horizontal">
-                  <TextBlock Text="{Binding Loc[typescale.sample16]}" FontSize="16" FontWeight="Normal"
+                  <TextBlock x:Name="TypeSampleSecondary" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Normal"
                              Foreground="{DynamicResource FlTextBrush}" Margin="0,4,28,4"/>
-                  <TextBlock Text="{Binding Loc[typescale.sample18]}" FontSize="18" FontWeight="Normal"
+                  <TextBlock x:Name="TypeSampleBody" FontSize="{DynamicResource FlFontBody}" FontWeight="Normal"
                              Foreground="{DynamicResource FlTextBrush}" Margin="0,4,28,4"/>
-                  <TextBlock Text="{Binding Loc[typescale.sample20]}" FontSize="20" FontWeight="Normal"
+                  <TextBlock x:Name="TypeSampleCardTitle" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Normal"
                              Foreground="{DynamicResource FlTextBrush}" Margin="0,4,28,4"/>
-                  <TextBlock Text="{Binding Loc[typescale.sample22]}" FontSize="22" FontWeight="Normal"
+                  <TextBlock x:Name="TypeSampleMainTitle" FontSize="{DynamicResource FlFontMainTitle}" FontWeight="Normal"
                              Foreground="{DynamicResource FlTextBrush}" Margin="0,4,28,4"/>
                 </WrapPanel>
               </StackPanel>
@@ -189,17 +189,17 @@
 
               <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="{Binding Loc[sec.inputs.title]}" FontSize="22" FontWeight="Bold"
-                             Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[sec.inputs.note]}" FontSize="16" Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[input.1.label]}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
-                  <TextBox x:Name="SmallInput" Width="210" Height="42" FontSize="18" HorizontalAlignment="Left"
+                  <TextBlock Text="{Binding Loc[sec.inputs.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
+                             Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[sec.inputs.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[input.1.label]}" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
+                  <TextBox x:Name="SmallInput" Width="210" MinHeight="42" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Left"
                            Text="{Binding Loc[input.1.value]}" PlaceholderText="{Binding Loc[input.1.hint]}"/>
-                  <TextBlock Text="{Binding Loc[input.2.label]}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
-                  <TextBox x:Name="NormalInput" Width="350" Height="46" FontSize="18" HorizontalAlignment="Left"
+                  <TextBlock Text="{Binding Loc[input.2.label]}" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
+                  <TextBox x:Name="NormalInput" Width="350" MinHeight="46" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Left"
                            Text="{Binding Loc[input.2.value]}" PlaceholderText="{Binding Loc[input.2.hint]}"/>
-                  <TextBlock Text="{Binding Loc[input.3.label]}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
-                  <TextBox x:Name="LargeInput" Width="520" Height="68" FontSize="18" HorizontalAlignment="Left"
+                  <TextBlock Text="{Binding Loc[input.3.label]}" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
+                  <TextBox x:Name="LargeInput" Width="520" MinHeight="68" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Left"
                            Text="{Binding Loc[input.3.value]}" TextWrapping="Wrap"
                            PlaceholderText="{Binding Loc[input.3.hint]}"/>
                 </StackPanel>
@@ -207,26 +207,26 @@
 
               <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="{Binding Loc[sec.selects.title]}" FontSize="22" FontWeight="Bold"
-                             Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[sec.selects.note]}" FontSize="16" Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[select.1.label]}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
+                  <TextBlock Text="{Binding Loc[sec.selects.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
+                             Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[sec.selects.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[select.1.label]}" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
                   <ComboBox x:Name="Select1" ItemsSource="{Binding Select1Options}" ItemTemplate="{StaticResource LocalizedItemTemplate}"
-                            SelectedIndex="0" Width="230" Height="42" FontSize="18" HorizontalAlignment="Left"/>
-                  <TextBlock Text="{Binding Loc[select.2.label]}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
+                            SelectedIndex="0" Width="230" MinHeight="42" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Left"/>
+                  <TextBlock Text="{Binding Loc[select.2.label]}" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
                   <ComboBox x:Name="Select2" ItemsSource="{Binding Select2Options}" ItemTemplate="{StaticResource LocalizedItemTemplate}"
-                            SelectedIndex="1" Width="360" Height="46" FontSize="18" HorizontalAlignment="Left"/>
-                  <TextBlock Text="{Binding Loc[select.3.label]}" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
+                            SelectedIndex="1" Width="360" MinHeight="46" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Left"/>
+                  <TextBlock Text="{Binding Loc[select.3.label]}" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" Margin="0,4,0,0"/>
                   <ComboBox x:Name="Select3" ItemsSource="{Binding Select3Options}" ItemTemplate="{StaticResource LocalizedItemTemplate}"
-                            SelectedIndex="0" Width="500" Height="54" FontSize="18" HorizontalAlignment="Left"/>
+                            SelectedIndex="0" Width="500" MinHeight="54" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Left"/>
                 </StackPanel>
               </controls:ThemeCard>
 
               <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="10">
-                  <TextBlock Text="{Binding Loc[sec.hsliders.title]}" FontSize="22" FontWeight="Bold"
-                             Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[sec.hsliders.note]}" FontSize="16" Foreground="{DynamicResource FlTextBrush}"/>
+                  <TextBlock Text="{Binding Loc[sec.hsliders.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
+                             Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[sec.hsliders.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                   <Grid ColumnDefinitions="*,Auto" Width="270" HorizontalAlignment="Left">
                     <TextBlock Text="{Binding Loc[hslider.1]}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}"/>
                     <TextBlock x:Name="H1Value" Grid.Column="1" Text="20" Foreground="{DynamicResource FlAccentBrush}" FontWeight="Bold"/>
@@ -250,30 +250,30 @@
 
               <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="10">
-                  <TextBlock Text="{Binding Loc[sec.vsliders.title]}" FontSize="22" FontWeight="Bold"
-                             Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[sec.vsliders.note]}" FontSize="16" Foreground="{DynamicResource FlTextBrush}"/>
-                  <StackPanel Orientation="Horizontal" Spacing="34" Height="264" Margin="10,6,0,0">
+                  <TextBlock Text="{Binding Loc[sec.vsliders.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
+                             Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[sec.vsliders.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <StackPanel Orientation="Horizontal" Spacing="34" MinHeight="264" Margin="10,6,0,0">
                     <StackPanel Spacing="5" Width="120">
-                      <TextBlock x:Name="V1Value" Text="30" HorizontalAlignment="Center" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
+                      <TextBlock x:Name="V1Value" Text="30" HorizontalAlignment="Center" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
                       <Slider x:Name="V1Slider" Classes="aged" Orientation="Vertical" Height="110" Width="52" MinWidth="52" ClipToBounds="False"
                               Minimum="0" Maximum="100" Value="30" TickFrequency="10" IsSnapToTickEnabled="True"
                               ValueChanged="OnSliderChanged" HorizontalAlignment="Center"/>
-                      <TextBlock Text="{Binding Loc[vslider.1]}" FontSize="18" HorizontalAlignment="Center" Foreground="{DynamicResource FlTextBrush}"/>
+                      <TextBlock Text="{Binding Loc[vslider.1]}" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Center" Foreground="{DynamicResource FlTextBrush}"/>
                     </StackPanel>
                     <StackPanel Spacing="5" Width="120">
-                      <TextBlock x:Name="V2Value" Text="55" HorizontalAlignment="Center" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
+                      <TextBlock x:Name="V2Value" Text="55" HorizontalAlignment="Center" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
                       <Slider x:Name="V2Slider" Classes="aged" Orientation="Vertical" Height="150" Width="52" MinWidth="52" ClipToBounds="False"
                               Minimum="0" Maximum="100" Value="55" TickFrequency="5" IsSnapToTickEnabled="True"
                               ValueChanged="OnSliderChanged" HorizontalAlignment="Center"/>
-                      <TextBlock Text="{Binding Loc[vslider.2]}" FontSize="18" HorizontalAlignment="Center" Foreground="{DynamicResource FlTextBrush}"/>
+                      <TextBlock Text="{Binding Loc[vslider.2]}" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Center" Foreground="{DynamicResource FlTextBrush}"/>
                     </StackPanel>
                     <StackPanel Spacing="5" Width="150">
-                      <TextBlock x:Name="V3Value" Text="80" HorizontalAlignment="Center" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
+                      <TextBlock x:Name="V3Value" Text="80" HorizontalAlignment="Center" FontSize="{DynamicResource FlFontBody}" FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}"/>
                       <Slider x:Name="V3Slider" Classes="aged" Orientation="Vertical" Height="200" Width="52" MinWidth="52" ClipToBounds="False"
                               Minimum="0" Maximum="100" Value="80" TickFrequency="10" IsSnapToTickEnabled="True"
                               ValueChanged="OnSliderChanged" HorizontalAlignment="Center"/>
-                      <TextBlock Text="{Binding Loc[vslider.3]}" FontSize="18" HorizontalAlignment="Center" Foreground="{DynamicResource FlTextBrush}"/>
+                      <TextBlock Text="{Binding Loc[vslider.3]}" FontSize="{DynamicResource FlFontBody}" HorizontalAlignment="Center" Foreground="{DynamicResource FlTextBrush}"/>
                     </StackPanel>
                   </StackPanel>
                 </StackPanel>
@@ -281,45 +281,45 @@
 
               <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="8">
-                  <TextBlock Text="{Binding Loc[sec.switches.title]}" FontSize="22" FontWeight="Bold"
-                             Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[sec.switches.note]}" FontSize="16" Foreground="{DynamicResource FlTextBrush}"/>
-                  <ToggleSwitch x:Name="Toggle1" Content="{Binding Loc[switch.1]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="True" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
-                  <ToggleSwitch x:Name="Toggle2" Content="{Binding Loc[switch.2]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="False" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
-                  <ToggleSwitch x:Name="Toggle3" Content="{Binding Loc[switch.3]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="True" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
+                  <TextBlock Text="{Binding Loc[sec.switches.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
+                             Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[sec.switches.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <ToggleSwitch x:Name="Toggle1" Content="{Binding Loc[switch.1]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                  <ToggleSwitch x:Name="Toggle2" Content="{Binding Loc[switch.2]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="False" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                  <ToggleSwitch x:Name="Toggle3" Content="{Binding Loc[switch.3]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
                   <Border Height="1" Background="{DynamicResource FlLineBrush}" Margin="0,4"/>
-                  <CheckBox x:Name="Check1" Content="{Binding Loc[check.1]}" IsChecked="True" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
-                  <CheckBox x:Name="Check2" Content="{Binding Loc[check.2]}" IsChecked="False" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
-                  <CheckBox x:Name="Check3" Content="{Binding Loc[check.3]}" IsChecked="True" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
+                  <CheckBox x:Name="Check1" Content="{Binding Loc[check.1]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                  <CheckBox x:Name="Check2" Content="{Binding Loc[check.2]}" IsChecked="False" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                  <CheckBox x:Name="Check3" Content="{Binding Loc[check.3]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
                   <Border Height="1" Background="{DynamicResource FlLineBrush}" Margin="0,4"/>
-                  <TextBlock Text="{Binding Loc[radio.title]}" FontWeight="Bold" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
+                  <TextBlock Text="{Binding Loc[radio.title]}" FontWeight="Bold" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
                   <StackPanel Orientation="Horizontal" Spacing="18">
-                    <RadioButton x:Name="Radio1" GroupName="blank-density" Content="{Binding Loc[radio.1]}" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
-                    <RadioButton x:Name="Radio2" GroupName="blank-density" Content="{Binding Loc[radio.2]}" IsChecked="True" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
-                    <RadioButton x:Name="Radio3" GroupName="blank-density" Content="{Binding Loc[radio.3]}" FontSize="18" Foreground="{DynamicResource FlTextBrush}"/>
+                    <RadioButton x:Name="Radio1" GroupName="blank-density" Content="{Binding Loc[radio.1]}" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                    <RadioButton x:Name="Radio2" GroupName="blank-density" Content="{Binding Loc[radio.2]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                    <RadioButton x:Name="Radio3" GroupName="blank-density" Content="{Binding Loc[radio.3]}" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
                   </StackPanel>
                 </StackPanel>
               </controls:ThemeCard>
 
               <controls:ThemeCard Classes="card" Width="620" Margin="0,0,14,14">
                 <StackPanel Spacing="10">
-                  <TextBlock Text="{Binding Loc[sec.buttons.title]}" FontSize="22" FontWeight="Bold"
-                             Foreground="{DynamicResource FlTextBrush}"/>
-                  <TextBlock Text="{Binding Loc[sec.buttons.note]}" FontSize="16" Foreground="{DynamicResource FlTextBrush}"/>
+                  <TextBlock Text="{Binding Loc[sec.buttons.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
+                             Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                  <TextBlock Text="{Binding Loc[sec.buttons.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                   <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Button Classes="primary" Content="{Binding Loc[btn.apply]}" Click="OnButtonAction" Tag="apply" Width="118" Height="44" FontSize="18"/>
-                    <Button Content="{Binding Loc[btn.cancel]}" Click="OnButtonAction" Tag="cancel" Width="150" Height="44" FontSize="18"/>
-                    <Button IsEnabled="False" Content="{Binding Loc[btn.disabled]}" Width="190" Height="46" FontSize="18"/>
+                    <Button Classes="primary" Content="{Binding Loc[btn.apply]}" Click="OnButtonAction" Tag="apply" MinWidth="118" MinHeight="44" FontSize="{DynamicResource FlFontBody}"/>
+                    <Button Content="{Binding Loc[btn.cancel]}" Click="OnButtonAction" Tag="cancel" MinWidth="150" MinHeight="44" FontSize="{DynamicResource FlFontBody}"/>
+                    <Button IsEnabled="False" Content="{Binding Loc[btn.disabled]}" MinWidth="190" MinHeight="46" FontSize="{DynamicResource FlFontBody}"/>
                   </StackPanel>
                   <Border Height="1" Background="{DynamicResource FlLineBrush}" Margin="0,4"/>
                   <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom">
-                    <Button Classes="primary" Content="{Binding Loc[btn.small]}" Click="OnButtonAction" Tag="small" Width="146" Height="40" FontSize="18"/>
-                    <Button Classes="primary" Content="{Binding Loc[btn.normal]}" Click="OnButtonAction" Tag="normal" Width="172" Height="46" FontSize="18"/>
-                    <Button Classes="primary" Content="{Binding Loc[btn.large]}" Click="OnButtonAction" Tag="large" Width="212" Height="54" FontSize="18"/>
+                    <Button Classes="primary" Content="{Binding Loc[btn.small]}" Click="OnButtonAction" Tag="small" MinWidth="146" MinHeight="40" FontSize="{DynamicResource FlFontBody}"/>
+                    <Button Classes="primary" Content="{Binding Loc[btn.normal]}" Click="OnButtonAction" Tag="normal" MinWidth="172" MinHeight="46" FontSize="{DynamicResource FlFontBody}"/>
+                    <Button Classes="primary" Content="{Binding Loc[btn.large]}" Click="OnButtonAction" Tag="large" MinWidth="212" MinHeight="54" FontSize="{DynamicResource FlFontBody}"/>
                   </StackPanel>
                   <Border Background="{DynamicResource FlPanelAltBrush}" BorderBrush="{DynamicResource FlLineBrush}"
                           BorderThickness="1" CornerRadius="{DynamicResource FlButtonRadius}" Padding="14,10" Margin="0,4,0,0">
-                    <TextBlock x:Name="StatusText" Text="{Binding Loc[status.ready]}" FontSize="18"
+                    <TextBlock x:Name="StatusText" Text="{Binding Loc[status.ready]}" FontSize="{DynamicResource FlFontBody}"
                                Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                   </Border>
                 </StackPanel>
@@ -336,21 +336,21 @@
                в одну строку: разводим их по двум строкам, без наложения. -->
           <Grid RowDefinitions="Auto,Auto" RowSpacing="6">
             <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
-              <TextBlock Text="SiaGlobe © 2026" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="16" FontWeight="Bold"/>
+              <TextBlock Text="SiaGlobe © 2026" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold"/>
               <Button Classes="link" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" VerticalAlignment="Center"/>
-              <TextBlock Text="{Binding Loc[footer.developer]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="16"/>
+              <TextBlock Text="{Binding Loc[footer.developer]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
               <Button Classes="link" Click="OnOpenAuthorClick" Content="https://vk.ru/siaplc" VerticalAlignment="Center"/>
-              <TextBlock Text="{Binding Loc[footer.license]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="16"/>
+              <TextBlock Text="{Binding Loc[footer.license]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}"/>
             </StackPanel>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" VerticalAlignment="Center">
               <Ellipse x:Name="PipeDot" Classes="pipeDot"/>
-              <TextBlock x:Name="PipeStatusText" FontFamily="{DynamicResource FlMonoFont}" FontSize="16"
+              <TextBlock x:Name="PipeStatusText" FontFamily="{DynamicResource FlMonoFont}" FontSize="{DynamicResource FlFontSecondary}"
                          Foreground="{DynamicResource FlTextBrush}" VerticalAlignment="Center" TextWrapping="NoWrap"/>
-              <TextBlock x:Name="PipeCountText" FontSize="16" Foreground="{DynamicResource FlHeaderTextBrush}"
+              <TextBlock x:Name="PipeCountText" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlHeaderTextBrush}"
                          VerticalAlignment="Center" TextWrapping="NoWrap"/>
-              <TextBlock Text="•" FontSize="16" Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
+              <TextBlock Text="•" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlHeaderTextBrush}" VerticalAlignment="Center"/>
               <TextBlock x:Name="VersionText" Foreground="{DynamicResource FlHeaderTextBrush}"
-                         FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                         FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold" VerticalAlignment="Center"/>
             </StackPanel>
           </Grid>
         </Border>

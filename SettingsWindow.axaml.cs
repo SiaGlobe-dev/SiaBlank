@@ -18,14 +18,13 @@ namespace SiaBlank;
 
 /// <summary>
 /// Эталонная немодальная форма настроек демо-болванки SiaBlank: без вкладок, широкие карточки
-/// «Общие параметры» → «Отображение» → «Ярлык и трей» → «О программе», как в SiaVolumeControl.
+/// «Отображение» → «Ярлык и трей» → «О программе». Язык, тема и запуск SiaUpdater (ICON-008) —
+/// только в шапке главного окна, в настройках дублей нет.
 /// </summary>
 public partial class SettingsWindow : Window
 {
     private readonly MainWindow _owner;
     private bool _loading = true;
-    private string _updateStatusKey = "settings.update_note";
-    private string? _updateStatusArgument;
     private const double SettingsWidthRatio = 0.85;
     private const double SettingsHeightRatio = 0.85;
     private const double MaxWidthOfOwner = 0.90;
@@ -48,13 +47,11 @@ public partial class SettingsWindow : Window
         var cfg = RuntimeSettings.Current;
         string version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
         this.FindControl<TextBlock>("AboutVersionText")!.Text = $"v{version} · {UpdaterLauncher.BuildMode}";
-        UpdateUpdateStatusText();
         UpdateIpcStatus(_owner.IpcPipeName, _owner.IpcCommandCount);
         FontSlider.Value = cfg.FontSize;
         StartInTrayCheck.IsChecked = cfg.StartInTray;
         OpenMaximizedCheck.IsChecked = cfg.OpenMaximized;
         UpdateLabels();
-        UpdateActive();
 
         FontSlider.ValueChanged += (_, _) => OnFontSizeChanged();
         StartInTrayCheck.PropertyChanged += (_, e) => { if (e.Property == ToggleButton.IsCheckedProperty && !_loading) OnOptionChanged(); };
@@ -66,12 +63,10 @@ public partial class SettingsWindow : Window
                 SettingsMaximizeGlyph.Text = WindowState == WindowState.Maximized ? "❐" : "□";
             if (WindowState == WindowState.Normal) Dispatcher.UIThread.Post(ApplyScale);
         };
-        ThemeManager.Changed += OnAppearanceChanged;
         RuntimeSettings.Changed += OnRuntimeSettingsChanged;
         Localizer.Instance.PropertyChanged += OnLocalizerChanged;
         Closed += (_, _) =>
         {
-            ThemeManager.Changed -= OnAppearanceChanged;
             RuntimeSettings.Changed -= OnRuntimeSettingsChanged;
             Localizer.Instance.PropertyChanged -= OnLocalizerChanged;
         };
@@ -80,13 +75,10 @@ public partial class SettingsWindow : Window
         ApplyScale();
     }
 
-    private void OnAppearanceChanged() => Dispatcher.UIThread.Post(UpdateActive);
-
     private void OnRuntimeSettingsChanged() => Dispatcher.UIThread.Post(() =>
     {
         SyncControlsFromRuntime();
         UpdateLabels();
-        UpdateActive();
         ApplyScale();
     });
 
@@ -109,7 +101,6 @@ public partial class SettingsWindow : Window
 
     private void OnLocalizerChanged(object? sender, PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(() =>
     {
-        UpdateUpdateStatusText();
         UpdateIpcStatus(_owner.IpcPipeName, _owner.IpcCommandCount);
         UpdateLabels();
     });
@@ -119,29 +110,6 @@ public partial class SettingsWindow : Window
     {
         if (this.FindControl<TextBlock>("SettingsIpcStatusText") is { } status)
             status.Text = Loc.Format("settings.ipc_status_fmt", pipeName, commandCount);
-    }
-
-    private void UpdateActive()
-    {
-        string lang = Localizer.Instance.Language;
-        SettingsLangRuButton.Classes.Set("active", lang == "ru");
-        SettingsLangEnButton.Classes.Set("active", lang == "en");
-        SettingsLangZhButton.Classes.Set("active", lang == "zh");
-        string theme = ThemeManager.Current.Id;
-        var themeButtons = new (Button Button, string Id)[]
-        {
-            (SettingsThemeLumaButton, "luma-1"),
-            (SettingsThemeVectraButton, "vectra-9"),
-            (SettingsThemeKiberButton, "kiber-7"),
-            (SettingsThemeQubitButton, "qubit-11"),
-        };
-        foreach (var (button, id) in themeButtons)
-        {
-            var spec = ThemeManager.Find(id);
-            button.Content = spec?.DisplayName ?? "";
-            button.IsVisible = spec is not null;
-            button.Classes.Set("active", theme.Equals(id, StringComparison.OrdinalIgnoreCase));
-        }
     }
 
     private void UpdateLabels()
@@ -232,59 +200,63 @@ public partial class SettingsWindow : Window
     {
         var screen = Screens.ScreenFromWindow(_owner) ?? Screens.ScreenFromWindow(this) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
         double scaling = screen?.Scaling is > 0 ? screen.Scaling : 1.0;
-        double parentWidth = _owner.WindowState == WindowState.Normal && _owner.Width > 0 ? _owner.Width : _owner.Bounds.Width;
-        double parentHeight = _owner.WindowState == WindowState.Normal && _owner.Height > 0 ? _owner.Height : _owner.Bounds.Height;
-        PixelPoint center = _owner.PointToScreen(new Point(parentWidth / 2.0, parentHeight / 2.0));
-        Position = new PixelPoint(
-            (int)Math.Round(center.X - targetWidth * scaling / 2.0),
-            (int)Math.Round(center.Y - targetHeight * scaling / 2.0));
-    }
+        // Внешние границы обеих форм берём в физических пикселях через PointToScreen:
+        // у SettingWindow WindowDecorations=None, поэтому её размер совпадает с клиентским.
+        PixelPoint parentTopLeft = _owner.PointToScreen(new Point(0, 0));
+        PixelPoint parentBottomRight = _owner.PointToScreen(new Point(_owner.Bounds.Width, _owner.Bounds.Height));
+        int ownerLeft = Math.Min(parentTopLeft.X, parentBottomRight.X);
+        int ownerRight = Math.Max(parentTopLeft.X, parentBottomRight.X);
+        int ownerTop = Math.Min(parentTopLeft.Y, parentBottomRight.Y);
+        int ownerBottom = Math.Max(parentTopLeft.Y, parentBottomRight.Y);
+        if (ownerRight <= ownerLeft || ownerBottom <= ownerTop) return;
 
-    private void OnLanguageClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string code }) _owner.SelectLanguage(code);
-    }
+        // Жёсткое правило: форма обязана целиком лежать и в родителе, и в рабочей области экрана.
+        int allowedLeft = ownerLeft, allowedRight = ownerRight, allowedTop = ownerTop, allowedBottom = ownerBottom;
+        if (screen is not null)
+        {
+            PixelRect work = screen.WorkingArea;
+            allowedLeft = Math.Max(allowedLeft, work.X);
+            allowedTop = Math.Max(allowedTop, work.Y);
+            allowedRight = Math.Min(allowedRight, work.X + work.Width);
+            allowedBottom = Math.Min(allowedBottom, work.Y + work.Height);
+        }
+        if (allowedRight <= allowedLeft || allowedBottom <= allowedTop) return;
 
-    private void OnThemeClick(object? sender, RoutedEventArgs e)
-    {
-        if (sender is Button { Tag: string id }) _owner.SelectTheme(id);
-    }
+        int targetW = (int)Math.Round(targetWidth * scaling);
+        int targetH = (int)Math.Round(targetHeight * scaling);
+        int availableW = allowedRight - allowedLeft;
+        int availableH = allowedBottom - allowedTop;
+        if (targetW > availableW || targetH > availableH)
+        {
+            // На маленьком экране/окне Owner ужимаем содержимое ровно на дефицит места.
+            double fittedWidth = Math.Floor(availableW / scaling * 100.0) / 100.0;
+            double fittedHeight = Math.Floor(availableH / scaling * 100.0) / 100.0;
+            if (fittedWidth >= 320 && fittedWidth < targetWidth - 0.01)
+            {
+                MinWidth = Math.Min(MinWidth, fittedWidth);
+                Width = targetWidth = fittedWidth;
+                targetW = (int)Math.Round(targetWidth * scaling);
+            }
+            if (fittedHeight >= 240 && fittedHeight < targetHeight - 0.01)
+            {
+                MinHeight = Math.Min(MinHeight, fittedHeight);
+                Height = targetHeight = fittedHeight;
+                targetH = (int)Math.Round(targetHeight * scaling);
+            }
+        }
 
-    private void OnUpdateClick(object? sender, RoutedEventArgs e) => CheckForUpdates();
-
-    /// <summary>Обработчик кнопки «Проверить обновление»: реальный поиск и запуск штатного SiaUpdater.</summary>
-    public UpdaterLaunchResult CheckForUpdates()
-    {
-        var result = UpdaterLauncher.TryLaunch();
-        if (result.Started)
-            SetUpdateStatus("settings.update_started");
-        else if (result.Missing)
-            SetUpdateStatus("settings.updater_missing");
-        else
-            SetUpdateStatus("settings.updater_failed", result.Error ?? "");
-        return result;
-    }
-
-    private void SetUpdateStatus(string key, string? argument = null)
-    {
-        _updateStatusKey = key;
-        _updateStatusArgument = argument;
-        UpdateUpdateStatusText();
-    }
-
-    private void UpdateUpdateStatusText()
-    {
-        if (this.FindControl<TextBlock>("UpdateStatusText") is not { } status) return;
-        status.Text = _updateStatusArgument is null
-            ? Loc[_updateStatusKey]
-            : Loc.Format(_updateStatusKey, _updateStatusArgument);
+        int centerX = ownerLeft + (ownerRight - ownerLeft) / 2;
+        int centerY = ownerTop + (ownerBottom - ownerTop) / 2;
+        int left = Math.Clamp((int)Math.Round(centerX - targetW / 2.0), allowedLeft, Math.Max(allowedLeft, allowedRight - targetW));
+        int top = Math.Clamp((int)Math.Round(centerY - targetH / 2.0), allowedTop, Math.Max(allowedTop, allowedBottom - targetH));
+        Position = new PixelPoint(left, top);
     }
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void OnMaximizeClick(object? sender, RoutedEventArgs e) => WindowChrome.ToggleMaximize(this);
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
     private void OnOpenSiteClick(object? sender, RoutedEventArgs e) => OpenUrl("https://siaplc.ru");
-    private void OnOpenAuthorClick(object? sender, RoutedEventArgs e) => OpenUrl("https://vk.ru/siaplc");
+    private void OnOpenAuthorClick(object? sender, RoutedEventArgs e) => OpenUrl("https://vk.ru");
 
     private static void OpenUrl(string url)
     {

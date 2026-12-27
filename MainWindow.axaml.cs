@@ -1,6 +1,7 @@
 /* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
 using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
@@ -50,6 +51,8 @@ public partial class MainWindow : Window
     private int _pipeConnections;
     private bool _pipeActive;
     private string _pipeLastCommand = "";
+    private string? _headerUpdateKey;
+    private string? _headerUpdateArgument;
 
     public Localizer Loc => Localizer.Instance;
     public string IpcPipeName => _pipe.PipeName;
@@ -79,6 +82,7 @@ public partial class MainWindow : Window
         UpdateValues();
         ApplyAppearance();
         RuntimeSettings.Changed += OnRuntimeSettingsChanged;
+        Localizer.Instance.PropertyChanged += OnLocalizerChanged;
 
         _pipePulseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
         _pipePulseTimer.Tick += (_, _) =>
@@ -276,14 +280,41 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnDemoAction(object? sender, RoutedEventArgs e)
+    /// <summary>Единственный UI-вход запуска SiaUpdater — ICON-008 в шапке главного окна.</summary>
+    private void OnHeaderUpdateClick(object? sender, RoutedEventArgs e) => CheckForUpdatesFromHeader();
+
+    /// <summary>Ручная проверка обновлений из шапки: реальный запуск штатного SiaUpdater с окном.</summary>
+    public UpdaterLaunchResult CheckForUpdatesFromHeader()
     {
-        if (sender is Button { Tag: string action } button)
-        {
-            string label = action == "update" ? Loc["header.update_tip"] : Loc["header.settings_tip"];
-            SetStatus(Loc.Format("status.click", label));
-        }
+        var result = UpdaterLauncher.TryLaunch();
+        if (result.Started)
+            SetHeaderUpdateStatus("settings.update_started");
+        else if (result.Missing)
+            SetHeaderUpdateStatus("settings.updater_missing");
+        else
+            SetHeaderUpdateStatus("settings.updater_failed", result.Error ?? "");
+        return result;
     }
+
+    private void SetHeaderUpdateStatus(string key, string? argument = null)
+    {
+        _headerUpdateKey = key;
+        _headerUpdateArgument = argument;
+        RefreshHeaderUpdateStatus();
+    }
+
+    private void OnLocalizerChanged(object? sender, PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(RefreshHeaderUpdateStatus);
+
+    private void RefreshHeaderUpdateStatus()
+    {
+        if (_headerUpdateKey is not null) SetStatus(HeaderUpdateStatusText);
+    }
+
+    private string HeaderUpdateStatusText => _headerUpdateKey is null
+        ? ""
+        : _headerUpdateArgument is null
+            ? Loc[_headerUpdateKey]
+            : Loc.Format(_headerUpdateKey, _headerUpdateArgument);
 
     private void OnSettingsClick(object? sender, RoutedEventArgs e) => ShowSettings();
 
@@ -308,7 +339,7 @@ public partial class MainWindow : Window
     }
 
     private void OnOpenSiteClick(object? sender, RoutedEventArgs e) => OpenUrl("https://siaplc.ru");
-    private void OnOpenAuthorClick(object? sender, RoutedEventArgs e) => OpenUrl("https://vk.ru/siaplc");
+    private void OnOpenAuthorClick(object? sender, RoutedEventArgs e) => OpenUrl("https://vk.ru");
 
     private static void OpenUrl(string url)
     {
@@ -337,6 +368,7 @@ public partial class MainWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         RuntimeSettings.Changed -= OnRuntimeSettingsChanged;
+        Localizer.Instance.PropertyChanged -= OnLocalizerChanged;
         _pipePulseTimer.Stop();
         _pipe.Activity -= OnPipeActivity;
         _pipe.ConnectionsChanged -= OnPipeConnectionsChanged;
@@ -562,10 +594,10 @@ public partial class MainWindow : Window
             case "check_update":
             case "check_for_updates":
             {
-                if (_settingsWindow is not { IsVisible: true })
-                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "settings window"));
-                if (_settingsWindow.FindControl<Button>("UpdateButton") is not { } updateButton)
-                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "UpdateButton"));
+                // Дублирующей кнопки в настройках больше нет: проверка идёт через ICON-008 шапки,
+                // доступный всегда, независимо от открытых вспомогательных окон.
+                if (this.FindControl<Button>("HeaderUpdateButton") is not { } updateButton)
+                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "HeaderUpdateButton"));
                 updateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 return BuildPipeState();
             }
@@ -1090,7 +1122,10 @@ public partial class MainWindow : Window
             ["settings_window_height"] = openSettings is null ? 0 : Math.Round(openSettings.Bounds.Height, 2),
             ["zoom_minus_enabled"] = openSettings?.FindControl<Button>("ZoomMinusButton")?.IsEnabled ?? false,
             ["zoom_plus_enabled"] = openSettings?.FindControl<Button>("ZoomPlusButton")?.IsEnabled ?? false,
-            ["update_status"] = openSettings?.FindControl<TextBlock>("UpdateStatusText")?.Text ?? "",
+            ["update_status"] = HeaderUpdateStatusText,
+            ["update_entry"] = "header:HeaderUpdateButton",
+            ["header_update_button_present"] = this.FindControl<Button>("HeaderUpdateButton") is not null,
+            ["settings_update_button_present"] = openSettings?.FindControl<Button>("UpdateButton") is not null,
             ["update_candidates"] = updateCandidates,
             ["update_registry_dir"] = UpdaterLauncher.TryReadRegistryPublishDir() ?? "",
             ["update_arguments"] = UpdaterLauncher.BuildArguments(),

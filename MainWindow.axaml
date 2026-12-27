@@ -73,7 +73,9 @@
 
             <!-- Windows caption group: 46 × 32, contiguous, far right: minimize, maximize, close. -->
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-              <Button Classes="headerIcon" Click="OnDemoAction" Tag="update" ToolTip.Tip="{Binding Loc[header.update_tip]}" VerticalAlignment="Center">
+              <Button x:Name="HeaderUpdateButton" Classes="headerIcon" Click="OnHeaderUpdateClick"
+                      ToolTip.Tip="{Binding Loc[header.update_tip]}" AutomationProperties.Name="{Binding Loc[header.update_tip]}"
+                      VerticalAlignment="Center">
                 <!-- Иконка обновления — выбранный Стандарт №1, Вариант 01 «Круг с одной стрелкой». -->
                 <Viewbox Width="24" Height="24">
                   <Canvas Width="24" Height="24">
@@ -352,7 +354,7 @@
               <Button Classes="link" FontFamily="Segoe UI" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
               <TextBlock Text="·" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
               <TextBlock Text="{Binding Loc[footer.developer]}" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <Button Classes="link" FontFamily="Segoe UI" Click="OnOpenAuthorClick" Content="https://vk.ru/siaplc" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+              <Button Classes="link" FontFamily="Segoe UI" Click="OnOpenAuthorClick" Content="https://vk.ru" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
               <TextBlock Text="·" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
               <TextBlock Text="{Binding Loc[footer.license]}" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
             </StackPanel>

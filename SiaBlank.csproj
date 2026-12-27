@@ -7,9 +7,9 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>SiaBlank</AssemblyName>
     <RootNamespace>SiaBlank</RootNamespace>
-    <Version>0.1.44</Version>
-    <FileVersion>0.1.44</FileVersion>
-    <AssemblyVersion>0.1.44</AssemblyVersion>
+    <Version>0.1.46</Version>
+    <FileVersion>0.1.46</FileVersion>
+    <AssemblyVersion>0.1.46</AssemblyVersion>
     <Product>SiaBlank</Product>
     <FileDescription>Демо-болванка Sia: три языка, три темы и все элементы формы</FileDescription>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

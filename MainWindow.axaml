@@ -295,9 +295,9 @@
                   <TextBlock Text="{Binding Loc[sec.switches.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
                              Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
                   <TextBlock Text="{Binding Loc[sec.switches.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
-                  <ToggleSwitch x:Name="Toggle1" Content="{Binding Loc[switch.1]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
-                  <ToggleSwitch x:Name="Toggle2" Content="{Binding Loc[switch.2]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="False" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
-                  <ToggleSwitch x:Name="Toggle3" Content="{Binding Loc[switch.3]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                <ToggleSwitch x:Name="Toggle1" Classes="sia" Content="{Binding Loc[switch.1]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                <ToggleSwitch x:Name="Toggle2" Classes="sia" Content="{Binding Loc[switch.2]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="False" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
+                <ToggleSwitch x:Name="Toggle3" Classes="sia" Content="{Binding Loc[switch.3]}" OnContent="{Binding Loc[switch.on]}" OffContent="{Binding Loc[switch.off]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
                   <Border Height="1" Background="{DynamicResource FlLineBrush}" Margin="0,4"/>
                   <CheckBox x:Name="Check1" Content="{Binding Loc[check.1]}" IsChecked="True" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
                   <CheckBox x:Name="Check2" Content="{Binding Loc[check.2]}" IsChecked="False" FontSize="{DynamicResource FlFontBody}" Foreground="{DynamicResource FlTextBrush}"/>
@@ -347,16 +347,16 @@
                Технический статус именованного канала перенесён в настройки, в карточку «О программе». -->
           <Grid ColumnDefinitions="*,Auto,*" VerticalAlignment="Center">
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-              <TextBlock Text="SiaGlobe © 2026" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold" TextAlignment="Center"/>
-              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <Button Classes="link" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
-              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <TextBlock Text="{Binding Loc[footer.developer]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <Button Classes="link" Click="OnOpenAuthorClick" Content="https://vk.ru/siaplc" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
-              <TextBlock Text="·" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
-              <TextBlock Text="{Binding Loc[footer.license]}" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <TextBlock Text="SiaGlobe © 2026" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold" TextAlignment="Center"/>
+              <TextBlock Text="·" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <Button Classes="link" FontFamily="Segoe UI" Click="OnOpenSiteClick" Content="{Binding Loc[footer.website]}" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+              <TextBlock Text="·" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <TextBlock Text="{Binding Loc[footer.developer]}" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <Button Classes="link" FontFamily="Segoe UI" Click="OnOpenAuthorClick" Content="https://vk.ru/siaplc" HorizontalContentAlignment="Center" VerticalAlignment="Center"/>
+              <TextBlock Text="·" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
+              <TextBlock Text="{Binding Loc[footer.license]}" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}" FontSize="{DynamicResource FlFontSecondary}" TextAlignment="Center"/>
             </StackPanel>
-            <TextBlock x:Name="VersionText" Grid.Column="2" Foreground="{DynamicResource FlHeaderTextBrush}"
+            <TextBlock x:Name="VersionText" Grid.Column="2" FontFamily="Segoe UI" Foreground="{DynamicResource FlHeaderTextBrush}"
                        FontSize="{DynamicResource FlFontSecondary}" FontWeight="Bold"
                        HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>

@@ -180,6 +180,10 @@ public static class ThemeManager
             r["FlMonoFont"] = new FontFamily(t.Monospace);
             r["FlCardRadius"] = new CornerRadius(t.CardRadius);
             r["FlButtonRadius"] = new CornerRadius(t.ButtonRadius);
+            // ToggleSwitch.sia: крупная дорожка 54×28; в VECTRA-9 строгая прямоугольная геометрия.
+            bool squareToggle = t.Id.Equals("vectra-9", StringComparison.OrdinalIgnoreCase);
+            r["FlToggleTrackRadius"] = new CornerRadius(squareToggle ? 2 : 14);
+            r["FlToggleKnobRadius"] = new CornerRadius(squareToggle ? 2 : 10);
             r["FlCardBorderThickness"] = t.CardBorderThickness;
             r["FlWindowBorderThickness"] = new Thickness(t.WindowBorderThickness);
             double inner = Math.Max(0, t.CardRadius - t.WindowBorderThickness);

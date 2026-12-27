@@ -61,7 +61,7 @@
             </StackPanel>
 
             <!-- Windows caption group: 46 × 32, contiguous, far right: minimize, maximize, close. -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0" HorizontalAlignment="Right" VerticalAlignment="Center">
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="0" Margin="0,0,8,0" HorizontalAlignment="Right" VerticalAlignment="Center">
               <Button Classes="headerIcon" Click="OnDemoAction" Tag="update" ToolTip.Tip="{Binding Loc[header.update_tip]}" VerticalAlignment="Center">
                 <!-- Иконка обновления — выбранный Стандарт №1, Вариант 01 «Круг с одной стрелкой». -->
                 <Viewbox Width="24" Height="24">

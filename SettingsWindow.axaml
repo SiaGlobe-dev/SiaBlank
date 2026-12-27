@@ -50,12 +50,17 @@
     <Style Selector="Button.choice:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource FlAccentSoftBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
-      <Setter Property="TextBlock.Foreground" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="TextBlock.Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="Button.choice.active">
       <Setter Property="Background" Value="{DynamicResource FlAccentSoftBrush}"/>
-      <Setter Property="Foreground" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+    </Style>
+    <Style Selector="Button.choice.active:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource FlAccentSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="TextBlock.Foreground" Value="{DynamicResource FlTextBrush}"/>
     </Style>
     <Style Selector="Button.tool">
       <Setter Property="Background" Value="{DynamicResource FlPanelAltBrush}"/>

@@ -26,6 +26,8 @@ public partial class SettingsWindow : Window
     private readonly double _widthAtScaleOne;
     private readonly double _heightAtScaleOne;
     private bool _loading = true;
+    private string _updateStatusKey = "settings.update_note";
+    private string? _updateStatusArgument;
 
     public Localizer Loc => Localizer.Instance;
     public SettingsWindow(MainWindow owner)
@@ -45,17 +47,15 @@ public partial class SettingsWindow : Window
 
         var cfg = RuntimeSettings.Current;
         string version = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
-        this.FindControl<TextBlock>("AboutVersionText")!.Text = $"v{version} · debug";
-        this.FindControl<TextBlock>("UpdateStatusText")!.Text = Loc["settings.update_note"];
+        this.FindControl<TextBlock>("AboutVersionText")!.Text = $"v{version} · {UpdaterLauncher.BuildMode}";
+        UpdateUpdateStatusText();
         FontSlider.Value = cfg.FontSize;
-        ZoomSlider.Value = cfg.Zoom;
         StartInTrayCheck.IsChecked = cfg.StartInTray;
         OpenMaximizedCheck.IsChecked = cfg.OpenMaximized;
         UpdateLabels();
         UpdateActive();
 
-        FontSlider.ValueChanged += (_, _) => OnScaleChanged();
-        ZoomSlider.ValueChanged += (_, _) => OnScaleChanged();
+        FontSlider.ValueChanged += (_, _) => OnFontSizeChanged();
         StartInTrayCheck.PropertyChanged += (_, e) => { if (e.Property == ToggleButton.IsCheckedProperty && !_loading) OnOptionChanged(); };
         OpenMaximizedCheck.PropertyChanged += (_, e) => { if (e.Property == ToggleButton.IsCheckedProperty && !_loading) OnOptionChanged(); };
         PropertyChanged += (_, e) =>
@@ -95,7 +95,6 @@ public partial class SettingsWindow : Window
         try
         {
             if (Math.Abs(FontSlider.Value - cfg.FontSize) > 0.01) FontSlider.Value = cfg.FontSize;
-            if (Math.Abs(ZoomSlider.Value - cfg.Zoom) > 0.001) ZoomSlider.Value = cfg.Zoom;
             if (StartInTrayCheck.IsChecked != cfg.StartInTray) StartInTrayCheck.IsChecked = cfg.StartInTray;
             if (OpenMaximizedCheck.IsChecked != cfg.OpenMaximized) OpenMaximizedCheck.IsChecked = cfg.OpenMaximized;
         }
@@ -107,7 +106,8 @@ public partial class SettingsWindow : Window
 
     private void OnLocalizerChanged(object? sender, PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(() =>
     {
-        this.FindControl<TextBlock>("UpdateStatusText")!.Text = Loc["settings.update_note"];
+        UpdateUpdateStatusText();
+        UpdateLabels();
     });
 
     private void UpdateActive()
@@ -138,21 +138,35 @@ public partial class SettingsWindow : Window
         var cfg = RuntimeSettings.Current;
         FontValueText.Text = Loc.Format("settings.px_fmt", cfg.FontSize);
         ZoomValueText.Text = Loc.Format("settings.percent_fmt", Math.Round(cfg.Zoom * 100));
+        ZoomMinusButton.IsEnabled = cfg.ZoomScale > 0.8 + 0.0001;
+        ZoomPlusButton.IsEnabled = cfg.ZoomScale < 1.4 - 0.0001;
     }
 
-    private void OnScaleChanged()
+    /// <summary>FontSize меняет только роли шрифта; физическая геометрия окна от него не скачет.</summary>
+    private void OnFontSizeChanged()
     {
         if (_loading) return;
         int font = Math.Clamp((int)Math.Round(FontSlider.Value), 14, 32);
-        double zoom = Math.Clamp(Math.Round(ZoomSlider.Value / 0.05) * 0.05, 0.8, 1.4);
-        RuntimeSettings.Update(state =>
-        {
-            state.FontSize = font;
-            state.Zoom = zoom;
-        });
+        if (font == RuntimeSettings.Current.FontSize) return;
+        RuntimeSettings.Update(state => state.FontSize = font);
+    }
+
+    private void OnZoomOutClick(object? sender, RoutedEventArgs e) => StepZoom(-1);
+    private void OnZoomInClick(object? sender, RoutedEventArgs e) => StepZoom(1);
+
+    /// <summary>
+    /// Единственный путь изменения Zoom: один щелчок — ровно один дискретный шаг 5 %.
+    /// Перетаскивания и обновления из PointerMoved нет; окно перестраивается после щелчка.
+    /// </summary>
+    public void StepZoom(int direction)
+    {
+        if (_loading || direction == 0) return;
+        double current = Math.Round(RuntimeSettings.Current.ZoomScale * 20.0) / 20.0;
+        double next = Math.Round((current + Math.Sign(direction) * 0.05) * 100.0) / 100.0;
+        next = Math.Clamp(next, 0.8, 1.4);
+        if (Math.Abs(next - RuntimeSettings.Current.ZoomScale) > 0.0001)
+            RuntimeSettings.Update(state => state.Zoom = next);
         UpdateLabels();
-        _owner.ApplyAppearance();
-        ApplyScale();
     }
 
     private void OnOptionChanged()
@@ -181,15 +195,27 @@ public partial class SettingsWindow : Window
         double maxHeight = Math.Max(1, WindowChrome.WorkAreaHeightLimit(this));
         double targetWidth = Math.Clamp(_widthAtScaleOne * scale, Math.Max(1, MinWidth), Math.Max(Math.Max(1, MinWidth), maxWidth));
         double targetHeight = Math.Clamp(_heightAtScaleOne * scale, Math.Max(1, MinHeight), Math.Max(Math.Max(1, MinHeight), maxHeight));
+        double oldWidth = Width;
         double oldHeight = Height;
-        if (Math.Abs(targetWidth - Width) <= 0.5 && Math.Abs(targetHeight - oldHeight) <= 0.5) return;
+        if (Math.Abs(targetWidth - oldWidth) <= 0.5 && Math.Abs(targetHeight - oldHeight) <= 0.5) return;
+        double scaling = screen?.Scaling is > 0 ? screen.Scaling : 1.0;
+        double centerX = Position.X + oldWidth * scaling / 2.0;
+        double centerY = Position.Y + oldHeight * scaling / 2.0;
         Width = targetWidth;
         Height = targetHeight;
         if (IsVisible)
         {
-            double scaling = screen?.Scaling is > 0 ? screen.Scaling : 1.0;
-            int shift = (int)Math.Round((targetHeight - oldHeight) * scaling / 2.0);
-            Position = new PixelPoint(Position.X, Position.Y - shift);
+            int x = (int)Math.Round(centerX - targetWidth * scaling / 2.0);
+            int y = (int)Math.Round(centerY - targetHeight * scaling / 2.0);
+            if (screen is not null)
+            {
+                var work = screen.WorkingArea;
+                int maxX = work.X + Math.Max(0, (int)Math.Floor(work.Width - targetWidth * scaling));
+                int maxY = work.Y + Math.Max(0, (int)Math.Floor(work.Height - targetHeight * scaling));
+                x = Math.Clamp(x, work.X, Math.Max(work.X, maxX));
+                y = Math.Clamp(y, work.Y, Math.Max(work.Y, maxY));
+            }
+            Position = new PixelPoint(x, y);
         }
     }
 
@@ -203,9 +229,34 @@ public partial class SettingsWindow : Window
         if (sender is Button { Tag: string id }) _owner.SelectTheme(id);
     }
 
-    private void OnUpdateClick(object? sender, RoutedEventArgs e)
+    private void OnUpdateClick(object? sender, RoutedEventArgs e) => CheckForUpdates();
+
+    /// <summary>Обработчик кнопки «Проверить обновление»: реальный поиск и запуск штатного SiaUpdater.</summary>
+    public UpdaterLaunchResult CheckForUpdates()
     {
-        this.FindControl<TextBlock>("UpdateStatusText")!.Text = Loc["settings.update_started"];
+        var result = UpdaterLauncher.TryLaunch();
+        if (result.Started)
+            SetUpdateStatus("settings.update_started");
+        else if (result.Missing)
+            SetUpdateStatus("settings.updater_missing");
+        else
+            SetUpdateStatus("settings.updater_failed", result.Error ?? "");
+        return result;
+    }
+
+    private void SetUpdateStatus(string key, string? argument = null)
+    {
+        _updateStatusKey = key;
+        _updateStatusArgument = argument;
+        UpdateUpdateStatusText();
+    }
+
+    private void UpdateUpdateStatusText()
+    {
+        if (this.FindControl<TextBlock>("UpdateStatusText") is not { } status) return;
+        status.Text = _updateStatusArgument is null
+            ? Loc[_updateStatusKey]
+            : Loc.Format(_updateStatusKey, _updateStatusArgument);
     }
 
     private void OnMinimizeClick(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;

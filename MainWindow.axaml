@@ -16,7 +16,18 @@
     </DataTemplate>
   </Window.Resources>
 
-  <LayoutTransformControl x:Name="UiScaleHost">
+  <!-- Внешняя прокрутка нужна только когда Zoom 140 % физически больше рабочей области:
+       интерфейс остаётся масштабированным целиком, ничего не обрезается. -->
+  <ScrollViewer x:Name="RootZoomScroll" Background="{DynamicResource FlBgBrush}"
+                HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+  <!-- Рамка получает уже масштабированный размер в коде (1320×scale, 880×scale),
+       поэтому внешний ScrollViewer точно знает extent 1848×1232 при 140 %. -->
+  <Border x:Name="ZoomSurfaceFrame" Background="Transparent" ClipToBounds="False"
+          HorizontalAlignment="Left" VerticalAlignment="Top">
+  <!-- Исходная раскладка фиксирована 1320×880; RenderTransform рисует её крупнее
+       от левого верхнего угла, не растягивая колонки и не ограничивая отрисовку. -->
+  <Border x:Name="UiScaleHost" Width="1320" Height="880" ClipToBounds="False"
+          RenderTransformOrigin="0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
   <Border Background="{DynamicResource FlAccentBrush}"
           CornerRadius="0"
           Padding="1.5" ClipToBounds="True">
@@ -357,5 +368,7 @@
       </Grid>
     </Border>
   </Border>
-  </LayoutTransformControl>
+  </Border>
+  </Border>
+  </ScrollViewer>
 </Window>

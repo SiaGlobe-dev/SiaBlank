@@ -12,6 +12,7 @@
     "debug": {
       "build_commands": [
         "dotnet publish -c Debug -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesInSingleFile=false -p:DebugType=None -o publish-debug",
+        "copy /y \"C:\\SiaGlobe\\RELEASE-STORE-GITHUB\\SiaUpdater\\SiaUpdater.exe\" publish-debug\\SiaUpdater.exe",
         "if exist av_libglesv2.dll copy /y av_libglesv2.dll publish-debug\\ >nul 2>&1 & if exist libHarfBuzzSharp.dll copy /y libHarfBuzzSharp.dll publish-debug\\ >nul 2>&1 & if exist libSkiaSharp.dll copy /y libSkiaSharp.dll publish-debug\\ >nul 2>&1 & exit /b 0",
         "if exist publish-debug\\*.pdb del /q publish-debug\\*.pdb >nul 2>&1 & exit /b 0"
       ],
@@ -20,12 +21,13 @@
     "release": {
       "build_commands": [
         "dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeNativeLibrariesInSingleFile=false -p:DebugType=None -o publish",
+        "copy /y \"C:\\SiaGlobe\\RELEASE-STORE-GITHUB\\SiaUpdater\\SiaUpdater.exe\" publish\\SiaUpdater.exe",
         "if exist av_libglesv2.dll copy /y av_libglesv2.dll publish\\ >nul 2>&1 & if exist libHarfBuzzSharp.dll copy /y libHarfBuzzSharp.dll publish\\ >nul 2>&1 & if exist libSkiaSharp.dll copy /y libSkiaSharp.dll publish\\ >nul 2>&1 & exit /b 0",
         "if exist publish\\*.pdb del /q publish\\*.pdb >nul 2>&1 & exit /b 0"
       ],
       "build_dir": "{PROJECT_ROOT}\\publish"
     }
   },
-  "artifacts": ["SiaBlank.exe", "av_libglesv2.dll", "libHarfBuzzSharp.dll", "libSkiaSharp.dll", "themes", "lang"],
+  "artifacts": ["SiaBlank.exe", "SiaUpdater.exe", "av_libglesv2.dll", "libHarfBuzzSharp.dll", "libSkiaSharp.dll", "themes", "lang"],
   "create_zip": true
 }

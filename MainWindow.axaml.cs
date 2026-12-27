@@ -3,6 +3,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -37,6 +38,8 @@ public partial class MainWindow : Window
 
     private int _iconSize = 48;
     private SettingsWindow? _settingsWindow;
+    private double _widthAtScaleOne;
+    private double _heightAtScaleOne;
     private const string MaxIconGeometry = "M5 5h14v14H5z";
     private const string RestoreIconGeometry = "M9 9h10v10H9z M5 15V5h10";
 
@@ -65,8 +68,10 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         AvaloniaXamlLoader.Load(this);
+        _widthAtScaleOne = Width;
+        _heightAtScaleOne = Height;
         DataContext = this;
-        Txt("VersionText")!.Text = $"v{AppVersion} · debug";
+        Txt("VersionText")!.Text = $"v{AppVersion} · {UpdaterLauncher.BuildMode}";
         ApplyIconSize();
         UpdateActive();
         UpdateValues();
@@ -161,11 +166,51 @@ public partial class MainWindow : Window
     {
         var settings = RuntimeSettings.Current;
         if (Application.Current is { } application) UiFontScale.Apply(application, settings.FontSize);
-        var host = this.FindControl<LayoutTransformControl>("UiScaleHost");
+        var host = this.FindControl<Border>("UiScaleHost");
         if (host is null) return;
         double scale = settings.ZoomScale;
-        host.LayoutTransform = Math.Abs(scale - 1.0) < 0.001 ? null : new ScaleTransform(scale, scale);
+        host.RenderTransform = Math.Abs(scale - 1.0) < 0.001 ? null : new ScaleTransform(scale, scale);
+        if (this.FindControl<Border>("ZoomSurfaceFrame") is { } frame)
+        {
+            frame.Width = _widthAtScaleOne * scale;
+            frame.Height = _heightAtScaleOne * scale;
+        }
+        ApplyWindowZoomSizing(scale);
         UpdateTypeScaleLabels(settings);
+    }
+
+    /// <summary>
+    /// Окно растёт вместе с Zoom, но не выходит за рабочую область. Если 140 % больше экрана,
+    /// RootZoomScroll открывает доступ к оставшейся части масштабированного интерфейса.
+    /// </summary>
+    private void ApplyWindowZoomSizing(double scale)
+    {
+        if (WindowState != WindowState.Normal) return;
+        var screen = Screens.ScreenFromWindow(this) ?? Screens.Primary ?? Screens.All.FirstOrDefault();
+        if (screen is null || screen.Scaling <= 0) return;
+        double scaling = screen.Scaling;
+        double workWidth = screen.WorkingArea.Width / scaling;
+        double workHeight = screen.WorkingArea.Height / scaling;
+        double maxWidth = Math.Floor(workWidth * 0.98);
+        double maxHeight = Math.Floor(workHeight * 0.98);
+        double targetWidth = Math.Clamp(_widthAtScaleOne * scale, Math.Max(1, MinWidth), Math.Max(Math.Max(1, MinWidth), maxWidth));
+        double targetHeight = Math.Clamp(_heightAtScaleOne * scale, Math.Max(1, MinHeight), Math.Max(Math.Max(1, MinHeight), maxHeight));
+        double oldWidth = Width;
+        double oldHeight = Height;
+        if (Math.Abs(targetWidth - oldWidth) <= 0.5 && Math.Abs(targetHeight - oldHeight) <= 0.5) return;
+
+        double centerX = Position.X + oldWidth * scaling / 2.0;
+        double centerY = Position.Y + oldHeight * scaling / 2.0;
+        Width = targetWidth;
+        Height = targetHeight;
+        if (!IsVisible) return;
+        var work = screen.WorkingArea;
+        int x = (int)Math.Round(centerX - targetWidth * scaling / 2.0);
+        int y = (int)Math.Round(centerY - targetHeight * scaling / 2.0);
+        int maxX = work.X + Math.Max(0, (int)Math.Floor(work.Width - targetWidth * scaling));
+        int maxY = work.Y + Math.Max(0, (int)Math.Floor(work.Height - targetHeight * scaling));
+        Position = new PixelPoint(Math.Clamp(x, work.X, Math.Max(work.X, maxX)),
+                                   Math.Clamp(y, work.Y, Math.Max(work.Y, maxY)));
     }
 
     private void UpdateTypeScaleLabels(RuntimeState settings)
@@ -283,6 +328,7 @@ public partial class MainWindow : Window
         base.OnOpened(e);
         UpdateMaxIcon();
         if (RuntimeSettings.Current.OpenMaximized) WindowState = WindowState.Maximized;
+        else ApplyWindowZoomSizing(RuntimeSettings.Current.ZoomScale);
     }
 
     protected override void OnClosed(EventArgs e)
@@ -298,7 +344,12 @@ public partial class MainWindow : Window
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == WindowStateProperty) UpdateMaxIcon();
+        if (change.Property == WindowStateProperty)
+        {
+            UpdateMaxIcon();
+            if (WindowState == WindowState.Normal)
+                Dispatcher.UIThread.Post(() => ApplyWindowZoomSizing(RuntimeSettings.Current.ZoomScale));
+        }
     }
 
     private void UpdateMaxIcon()
@@ -499,6 +550,33 @@ public partial class MainWindow : Window
                 return BuildPipeState();
             }
 
+            // Диагностика без имитации мыши: поднимаем Click тех же кнопок формы настроек.
+            case "zoom_step":
+            case "zoom_click":
+            {
+                if (_settingsWindow is not { IsVisible: true })
+                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "settings window"));
+                string direction = Arg(request, "direction", "dir", "value").ToLowerInvariant();
+                string buttonName = direction is "out" or "minus" or "-" or "-1" or "down" or "decrease"
+                    ? "ZoomMinusButton"
+                    : "ZoomPlusButton";
+                if (_settingsWindow.FindControl<Button>(buttonName) is not { } stepButton)
+                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", buttonName));
+                stepButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                return BuildPipeState();
+            }
+
+            case "check_update":
+            case "check_for_updates":
+            {
+                if (_settingsWindow is not { IsVisible: true })
+                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "settings window"));
+                if (_settingsWindow.FindControl<Button>("UpdateButton") is not { } updateButton)
+                    return ErrorState(Loc["msg.unknown_control_fmt"].Replace("{0}", "UpdateButton"));
+                updateButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                return BuildPipeState();
+            }
+
             case "open_settings":
             case "settings":
             case "settings_window":
@@ -566,6 +644,40 @@ public partial class MainWindow : Window
                 state["scroll_y"] = Math.Round(scrollViewer.Offset.Y, 2);
                 state["extent_height"] = Math.Round(scrollViewer.Extent.Height, 2);
                 state["viewport_height"] = Math.Round(scrollViewer.Viewport.Height, 2);
+                return state;
+            }
+
+            case "scroll_root":
+            {
+                if (this.FindControl<ScrollViewer>("RootZoomScroll") is not { } outer)
+                    return ErrorState("область прокрутки масштабированного окна не найдена");
+                double.TryParse(TryString(request, "x"), NumberStyles.Float, CultureInfo.InvariantCulture, out double scrollX);
+                double.TryParse(TryString(request, "y"), NumberStyles.Float, CultureInfo.InvariantCulture, out double scrollY);
+                double maxX = Math.Max(0, outer.Extent.Width - outer.Viewport.Width);
+                double maxY = Math.Max(0, outer.Extent.Height - outer.Viewport.Height);
+                outer.Offset = new Vector(Math.Clamp(scrollX, 0, maxX), Math.Clamp(scrollY, 0, maxY));
+                var state = BuildPipeState();
+                state["root_scroll_x"] = Math.Round(outer.Offset.X, 2);
+                state["root_scroll_y"] = Math.Round(outer.Offset.Y, 2);
+                state["root_extent_width"] = Math.Round(outer.Extent.Width, 2);
+                state["root_extent_height"] = Math.Round(outer.Extent.Height, 2);
+                state["root_viewport_width"] = Math.Round(outer.Viewport.Width, 2);
+                state["root_viewport_height"] = Math.Round(outer.Viewport.Height, 2);
+                return state;
+            }
+
+            case "scroll_settings":
+            {
+                if (_settingsWindow is not { IsVisible: true }) return ErrorState("окно настроек не открыто");
+                if (_settingsWindow.FindControl<ScrollViewer>("SettingsScroll") is not { } inner)
+                    return ErrorState("область прокрутки настроек не найдена");
+                double.TryParse(TryString(request, "y"), NumberStyles.Float, CultureInfo.InvariantCulture, out double scrollY);
+                double maxY = Math.Max(0, inner.Extent.Height - inner.Viewport.Height);
+                inner.Offset = new Vector(0, Math.Clamp(scrollY, 0, maxY));
+                var state = BuildPipeState();
+                state["settings_scroll_y"] = Math.Round(inner.Offset.Y, 2);
+                state["settings_extent_height"] = Math.Round(inner.Extent.Height, 2);
+                state["settings_viewport_height"] = Math.Round(inner.Viewport.Height, 2);
                 return state;
             }
 
@@ -946,6 +1058,9 @@ public partial class MainWindow : Window
         foreach (var item in ThemeManager.Themes) themeIds.Add(item.Id);
         var languageIds = new JsonArray();
         foreach (string code in Localizer.Instance.Languages) languageIds.Add(code);
+        var updateCandidates = new JsonArray();
+        foreach (string candidate in UpdaterLauncher.CandidatePaths()) updateCandidates.Add(candidate);
+        var openSettings = _settingsWindow is { IsVisible: true } ? _settingsWindow : null;
 
         return new JsonObject
         {
@@ -971,6 +1086,13 @@ public partial class MainWindow : Window
             ["start_in_tray"] = RuntimeSettings.Current.StartInTray,
             ["open_maximized"] = RuntimeSettings.Current.OpenMaximized,
             ["settings_open"] = _settingsWindow is { IsVisible: true },
+            ["settings_zoom_percent"] = (int)Math.Round(RuntimeSettings.Current.ZoomScale * 100),
+            ["zoom_minus_enabled"] = openSettings?.FindControl<Button>("ZoomMinusButton")?.IsEnabled ?? false,
+            ["zoom_plus_enabled"] = openSettings?.FindControl<Button>("ZoomPlusButton")?.IsEnabled ?? false,
+            ["update_status"] = openSettings?.FindControl<TextBlock>("UpdateStatusText")?.Text ?? "",
+            ["update_candidates"] = updateCandidates,
+            ["update_registry_dir"] = UpdaterLauncher.TryReadRegistryPublishDir() ?? "",
+            ["update_arguments"] = UpdaterLauncher.BuildArguments(),
             ["status"] = this.FindControl<TextBlock>("StatusText")?.Text ?? "",
             ["demo"] = BuildDemoState(),
             ["actions"] = new JsonArray("apply", "cancel", "small", "normal", "large", "update"),

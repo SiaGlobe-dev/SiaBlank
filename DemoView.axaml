@@ -81,6 +81,31 @@
               </StackPanel>
             </controls:SiaThemeCard>
 
+            <controls:SiaThemeCard Classes="card" Padding="24,20">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding Loc[privacy.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
+                           Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Loc[privacy.note]}" FontSize="{DynamicResource FlFontSecondary}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                <Border Background="{DynamicResource FlPanelAltBrush}" BorderBrush="{DynamicResource FlLineBrush}"
+                        BorderThickness="1" CornerRadius="{DynamicResource FlCardRadius}" Padding="16,12">
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="240,*" ColumnSpacing="12">
+                      <TextBlock Text="{Binding Loc[privacy.path_label]}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="PrivacyPathText" Grid.Column="1" FontFamily="{DynamicResource FlMonoFont}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="240,*" ColumnSpacing="12">
+                      <TextBlock Text="{Binding Loc[privacy.address_label]}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="PrivacyAddressText" Grid.Column="1" FontFamily="{DynamicResource FlMonoFont}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                    </Grid>
+                    <Grid ColumnDefinitions="240,*" ColumnSpacing="12">
+                      <TextBlock Text="{Binding Loc[privacy.network_label]}" FontWeight="Bold" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                      <TextBlock x:Name="PrivacyNetworkText" Grid.Column="1" FontFamily="{DynamicResource FlMonoFont}" Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                    </Grid>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </controls:SiaThemeCard>
+
             <WrapPanel Orientation="Horizontal">
 
               <controls:SiaThemeCard Classes="card" Width="620" Margin="0,0,14,14">

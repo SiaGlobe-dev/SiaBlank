@@ -6,9 +6,9 @@
 
 ## Архитектура после перехода на SiaGlobe.UI.Kit
 
-- `ui.manifest.json` (встроенный ресурс) — единственный паспорт интерфейса: `app.id/titleKey/subtitleKey/purposeKey`, четыре темы `luma-1 / vectra-9 / kiber-7 / qubit-11`, языки `ru/en/zh`, действия шапки `updates.check` (ICON-001) и `settings.open` (ICON-002), фиксированные блоки `settings.blocks = [general, display, tray, about]`, `settings.general.items = []`.
+- `ui.manifest.json` (встроенный ресурс) — единственный паспорт интерфейса: `app.id/titleKey/subtitleKey/purposeKey`, четыре темы `luma-1 / vectra-9 / kiber-7 / qubit-11`, языки `ru/en/zh`, действия шапки `updates.check` (ICON-001) и `settings.open` (ICON-002), фиксированные блоки `settings.blocks = [general, display, tray, about]`, прикладная опция `showSensitive` («Показывать чувствительные данные», по умолчанию `false` — скрыто). В эталоне включён необязательный режим выбора темы списком: `themes.presentation = "list"`.
 - `App.axaml` содержит только `<FluentTheme />` и `StyleInclude` `avares://SiaGlobe.UI.Kit/Assets/SiaControls.axaml`. Локальных стилей контролов, тем и цветовых ресурсов в SiaBlank нет.
-- `App.axaml.cs` → `SiaManifestLoader.Load` → `SiaUiBootstrap.Use` → `SiaUiRuntime.ApplyToApplication`; `MainWindow : SiaShellWindow` получает от ядра готовые шапку, переключатели языка/темы, действия, системные кнопки и подвал. `Body = DemoView` — единственная прикладная разметка.
+- `App.axaml.cs` → `SiaManifestLoader.Load` → `SiaUiBootstrap.Use` → `SiaUiRuntime.ApplyToApplication`; `MainWindow : SiaShellWindow` получает от ядра готовые шапку, переключатели языка/темы, действия, системные кнопки и подвал. Справа в шапке устанавливается штатный `SiaPrivacyToggle(runtime)` из ядра. `Body = DemoView` — единственная прикладная разметка.
 - `BlankProgramHost : ISiaProgramHost` — тонкий прикладной слой: версия/режим/время сборки/номер книги, локализация `Localizer`, имя и счётчик канала, команда `updates.check` → существующий `UpdaterLauncher`.
 - Ядро хранит единое состояние `ui.json` (`sia.ui.state/1`) через `SiaUiStateStore`; при первом запуске импортируется прежний `config.json`. Настройки меняются через `SiaUiRuntime`, а `SiaFontRoles`, `SiaThemeRuntime` и все окна обновляются по `Changed` без пересоздания формы.
 - `DemoView.axaml(.cs)` — демонстрационное содержимое: поля, списки, слайдеры, ToggleSwitch.sia, CheckBox, RadioButton, образцы размеров шрифта, строка состояния и диагностический именованный канал. Эти элементы используют только динамические токены/классы ядра.
@@ -20,7 +20,7 @@
 
 | Область | Реализация SiaGlobe.UI.Kit |
 |---|---|
-| Главная форма | `Windows/SiaShellWindow.cs` — рамка 90°, шапка с переключателями языка/темы, действия из манифеста, системные кнопки, `Body`, подвал |
+| Главная форма | `Windows/SiaShellWindow.cs` — рамка 90°, шапка с языками, темами (кнопки по умолчанию или список `themes.presentation=list`), действия из манифеста, системные кнопки, `Body`, подвал; `Controls/SiaPrivacyToggle.cs` — штатный глазик приватности справа `ICON-004-1`/`ICON-004-2` |
 | Вспомогательные окна | `Windows/SiaFrameWindow.cs` — общая тематическая шапка/рамка/drag/maximize для всех будущих aux-окон |
 | Настройки | `Windows/SiaSettingsWindow.cs` — немодальное singleton-окно, `Show(owner)`, без «Готово», только `×`, автосохранение |
 | Карточки настроек | фиксированный порядок `general → display → tray → about`. **Если `settings.general.items` пуст (`[]`), карточка «Общие параметры» скрывается; при ≥1 прикладной опции появляется автоматически** |
@@ -29,7 +29,13 @@
 | О программе | назначение; InfoRow `Версия`, `Режим сборки`, `Сборка`, `Номер книги` базовым кеглем; IPC-строка `● \\.\pipe\sia.blank · слушает команд: N`; авторская строка по центру |
 | Ресурсы | `Assets/SiaControls.axaml` — 51 стиль; `Assets/themes/*.json` — 4 темы без прикладных labels; `Assets/icons.json` — 41 действующий ICON-код |
 | Типографика | `SiaFontRoles`: BaseFontSize 14–32; ×1.00 основной, ×0.85 пояснения (пол 14), ×1.15 карточки, ×1.30 главный заголовок; все элементы окна следуют ролям живьём |
-| Zoom | `SiaThemeRuntime`/`SiaFrameWindow`: 80–140 %, 5 %; главное окно при 140 % по возможности растёт от 1320×880 к 1848×1232, но ограничивается рабочей областью; поверхность всегда равна `viewport / Zoom` и пересчитывается при ручном resize. Содержимое перекомпоновывается и заполняет окно на 80–140 % без постоянной горизонтальной полосы; вертикальная прокрутка — тонкая overlay-полоса Fluent с автоскрытием и колесом мыши. При Zoom > 115 % шапка компактная: подзаголовок скрыт, темы показаны буквами L/V/K/Q с полным ToolTip. Окно настроек сохраняет внешний размер и внутреннюю прокрутку |
+| Zoom | `SiaThemeRuntime`/`SiaFrameWindow`: 80–140 %, 5 %; главное окно при 140 % по возможности растёт от 1320×880 к 1848×1232, но ограничивается рабочей областью; поверхность всегда равна `viewport / Zoom` и пересчитывается при ручном resize. Содержимое перекомпоновывается и заполняет окно на 80–140 % без постоянной горизонтальной полосы; вертикальная прокрутка — тонкая overlay-полоса Fluent с автоскрытием и колесом мыши. При Zoom > 115 % компактная шапка скрывает подзаголовок; в режиме кнопок темы показаны буквами L/V/K/Q с полным ToolTip, в режиме списка остаётся выпадающий список. Окно настроек сохраняет внешний размер и внутреннюю прокрутку |
+
+## Два режима выбора темы
+
+- **Штатный по умолчанию для новых и переработанных программ — `"presentation": "list"`** (поле можно не указывать): один выпадающий список `ComboBox` в центре шапки, пользователь не видит все темы одновременно. В SiaBlank режим включён явно и виден вживую. `SiaShellWindow.ThemePickerMode` возвращает `list`, `ThemeListControl` — сам список; выбор сохраняется в `ui.json` через `Runtime.SetTheme`.
+- **Дополнительный только по прямому указанию Капитана — `"presentation": "buttons"`**: ряд из четырёх кнопок `.themeBtn` в шапке.
+- **Глазик приватности по умолчанию** стоит справа в верхней панели, как в SiaTaskRun: закрытый `ICON-004-1` скрывает чувствительные значения, открытый `ICON-004-2` временно показывает их, ToolTip меняется. В SiaBlank карточка «Приватность данных» показывает это на нейтральных примерах пути, адреса и имени сети. Каноническая опция `showSensitive` доступна в общих настройках: по умолчанию чекбокс «Показывать чувствительные данные» выключен (`false`) — глаз перечёркнут; включаем (`true`) только когда нужно показать. Другой вариант расположения — только по прямому указанию Капитана.
 
 ## Иконки и единый вход обновления
 
@@ -43,9 +49,9 @@
 
 ## Канал и диагностика
 
-`\\.\pipe\sia.blank` принимает: `ping`, `version`, `state/info`, `show/window`, `set_theme/theme`, `set_language/lang`, `set_display {"fontSize":20,"zoom":1}`, `set_options`, `set_demo`, `set_control`, `action`, `open_settings`, `close_settings`, `screenshot {"window":"main|settings","path":"..."}`, `scroll_main {"y":N}`, `scroll_root {"x":N,"y":N}`, `scroll_settings {"y":N}`, `zoom_step {"direction":"in|out"}` (реальный Click кнопок ядра), `check_update`/`check_for_updates` (InvokeCommand обновления).
+`\\.\pipe\sia.blank` принимает: `ping`, `version`, `state/info`, `show/window`, `set_theme/theme`, `set_language/lang`, `set_display {"fontSize":20,"zoom":1}`, `privacy_toggle`, `set_options`, `set_demo`, `set_control`, `action`, `open_settings`, `close_settings`, `screenshot {"window":"main|settings","path":"..."}`, `scroll_main {"y":N}`, `scroll_root {"x":N,"y":N}`, `scroll_settings {"y":N}`, `zoom_step {"direction":"in|out"}` (реальный Click кнопок ядра), `check_update`/`check_for_updates` (InvokeCommand обновления).
 
-Состояние отдаёт `ui_core = "SiaGlobe.UI.Kit"`, `ui_manifest_sha256`, `theme/themes`, `language/languages`, `font_size`, `zoom`, роли `body/secondary/card_title/main_title_font_size`, `settings_open`, геометрию main/settings, `settings_general_visible`, `font_slider_present`, `zoom_minus_enabled/zoom_plus_enabled`, `update_status/update_entry/header_update_button_present`, `settings_update_button_present=false`, `demo` и `pipe`. Диагностика используется только для приёмки; UI-код ядра не зависит от канала.
+Состояние отдаёт `ui_core = "SiaGlobe.UI.Kit"`, `ui_manifest_sha256`, `theme/theme_picker/theme_list_present`, `language/languages`, `font_size`, `zoom`, роли `body/secondary/card_title/main_title_font_size`, `settings_open`, геометрию main/settings, `settings_general_visible`, `show_sensitive/show_sensitive_default/privacy_option_id/privacy_icon/privacy_tooltip/privacy_sample`, `font_slider_present`, `zoom_minus_enabled/zoom_plus_enabled`, `update_status/update_entry/header_update_button_present`, `settings_update_button_present=false`, `demo` и `pipe`. Диагностика используется только для приёмки; UI-код ядра не зависит от канала.
 
 ## SiaVault
 

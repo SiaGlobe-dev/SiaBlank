@@ -30,6 +30,9 @@ namespace SiaBlank;
 public partial class DemoView : UserControl
 {
     private const string ProgramId = "SiaBlank";
+    private const string DemoLocalPath = @"C:\Users\Demo\Videos\capture.webp";
+    private const string DemoAddress = "192.0.2.10:48872";
+    private const string DemoNetwork = "MyHomeWiFi";
 
     private readonly MainWindow _owner;
     private static string AppVersion => Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.1.0";
@@ -66,6 +69,7 @@ public partial class DemoView : UserControl
         DataContext = this;
         ApplyIconSize();
         UpdateValues();
+        RefreshPrivacySample();
         RefreshLocalizedDemo();
         Localizer.Instance.PropertyChanged += OnLocalizerChanged;
         _owner.Runtime.Changed += OnRuntimeChanged;
@@ -98,6 +102,7 @@ public partial class DemoView : UserControl
     private void OnRuntimeChanged() => Dispatcher.UIThread.Post(() =>
     {
         UpdateTypeScaleLabels(_owner.Runtime.State);
+        RefreshPrivacySample();
         RefreshOptions();
         UpdatePipeStatus();
     });
@@ -107,8 +112,21 @@ public partial class DemoView : UserControl
     private void RefreshLocalizedDemo()
     {
         UpdateTypeScaleLabels(_owner.Runtime.State);
+        RefreshPrivacySample();
         RefreshOptions();
         UpdateValues();
+    }
+
+    /// <summary>
+    /// Живой пример приватности SiaGlobe.UI.Standard: закрытый глаз в правой части шапки
+    /// скрывает локальный путь, адрес и имя сети; открытый временно показывает их.
+    /// </summary>
+    private void RefreshPrivacySample()
+    {
+        bool hidden = _owner.PrivacyHidden;
+        if (Txt("PrivacyPathText") is { } path) path.Text = hidden ? Loc["privacy.path_hidden"] : DemoLocalPath;
+        if (Txt("PrivacyAddressText") is { } address) address.Text = hidden ? Loc["privacy.address_hidden"] : DemoAddress;
+        if (Txt("PrivacyNetworkText") is { } network) network.Text = hidden ? Loc["privacy.network_hidden"] : DemoNetwork;
     }
 
     private void RefreshOptions()
@@ -322,6 +340,12 @@ public partial class DemoView : UserControl
 
             case "set_display":
                 return ApplyPipeDisplay(request);
+
+            case "privacy_toggle":
+            {
+                _owner.PrivacyToggle.SetShown(!_owner.PrivacyToggle.IsShown);
+                return BuildPipeState();
+            }
 
             case "set_options":
                 return ApplyPipeOptions(request);
@@ -874,6 +898,8 @@ public partial class DemoView : UserControl
             ["theme"] = theme,
             ["theme_name"] = SiaThemeRuntime.Current.DisplayName,
             ["themes"] = themeIds,
+            ["theme_picker"] = _owner.ThemePickerMode,
+            ["theme_list_present"] = _owner.ThemeListControl is not null,
             ["language"] = language,
             ["language_name"] = Loc["lang." + language + "_tip"],
             ["languages"] = languageIds,
@@ -901,6 +927,18 @@ public partial class DemoView : UserControl
             ["zoom_plus_enabled"] = openSettings?.ZoomPlusButton?.IsEnabled ?? false,
             ["font_slider_present"] = openSettings?.FontSlider is not null,
             ["settings_general_visible"] = openSettings is not null && runtime.Descriptor.Settings.GeneralItems.Count > 0,
+            ["show_sensitive"] = _owner.PrivacyToggle.IsShown,
+            ["show_sensitive_default"] = false,
+            ["privacy_option_id"] = "showSensitive",
+            ["privacy_button_present"] = _owner.PrivacyToggle is not null,
+            ["privacy_icon"] = _owner.PrivacyHidden ? "ICON-004-1" : "ICON-004-2",
+            ["privacy_tooltip"] = Loc[_owner.PrivacyHidden ? "header.privacy_show_tip" : "header.privacy_hide_tip"],
+            ["privacy_sample"] = new JsonObject
+            {
+                ["path"] = _owner.PrivacyHidden ? Loc["privacy.path_hidden"] : DemoLocalPath,
+                ["address"] = _owner.PrivacyHidden ? Loc["privacy.address_hidden"] : DemoAddress,
+                ["network"] = _owner.PrivacyHidden ? Loc["privacy.network_hidden"] : DemoNetwork,
+            },
             ["update_status"] = _owner.StatusText,
             ["update_entry"] = "header:" + (_owner.UpdateActionButton?.Name ?? "UpdateAction"),
             ["header_update_button_present"] = _owner.UpdateActionButton is not null,

@@ -1,6 +1,7 @@
 /* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
 using System;
 using SiaGlobe.UI.Kit;
+using SiaGlobe.UI.Kit.Controls;
 using SiaGlobe.UI.Kit.Contracts;
 using SiaGlobe.UI.Kit.Windows;
 
@@ -10,11 +11,15 @@ namespace SiaBlank;
 public sealed class MainWindow : SiaShellWindow
 {
     private readonly DemoView _demo;
+    private readonly SiaPrivacyToggle _privacyToggle;
 
     public MainWindow(SiaUiRuntime runtime, BlankProgramHost host) : base(runtime)
     {
+        // Глазик приватности по умолчанию — справа в верхней панели, как в SiaTaskRun.
+        _privacyToggle = new SiaPrivacyToggle(runtime);
         _demo = new DemoView(this);
         Body = _demo;
+        SetHeaderRight(_privacyToggle);
         host.CommandCountProvider = () => _demo.CommandCount;
         StatusChanged += text => _demo.ShowStatus(text);
         Opened += (_, _) =>
@@ -23,5 +28,7 @@ public sealed class MainWindow : SiaShellWindow
         };
     }
 
+    public bool PrivacyHidden => _privacyToggle.IsHidden;
+    public SiaPrivacyToggle PrivacyToggle => _privacyToggle;
     public void CheckUpdatesFromHeader() => InvokeCommand(SiaBuiltInCommands.UpdatesCheck);
 }

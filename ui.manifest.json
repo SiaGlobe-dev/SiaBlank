@@ -8,7 +8,8 @@
   },
   "themes": {
     "ordered": ["luma-1", "vectra-9", "kiber-7", "qubit-11"],
-    "initial": "luma-1"
+    "initial": "luma-1",
+    "presentation": "list"
   },
   "languages": {
     "ordered": ["ru", "en", "zh"],
@@ -33,7 +34,16 @@
   "settings": {
     "blocks": ["general", "display", "tray", "about"],
     "general": {
-      "items": []
+      "items": [
+        {
+          "kind": "checkbox",
+          "id": "showSensitive",
+          "labelKey": "settings.privacy",
+          "descriptionKey": "settings.privacy_hint",
+          "default": false,
+          "adapter": "showSensitive"
+        }
+      ]
     }
   }
 }

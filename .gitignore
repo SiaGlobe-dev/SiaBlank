@@ -21,3 +21,9 @@ Directory.Build.props
 build.json
 
 # Готовые архивы публикуются в GitHub Releases и Sia Store.
+
+# Документация и HANDOFF не отдаются в GitHub.
+docs/
+**/docs/
+HANDOFF.md
+**/HANDOFF.md

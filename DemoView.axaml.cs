@@ -903,6 +903,8 @@ public partial class DemoView : UserControl
             ["language"] = language,
             ["language_name"] = Loc["lang." + language + "_tip"],
             ["languages"] = languageIds,
+            ["language_picker"] = _owner.LanguagePickerMode,
+            ["language_list_present"] = _owner.LanguageListControl is not null,
             ["font_size"] = state.FontSize,
             ["zoom"] = state.Zoom,
             ["zoom_scale"] = Math.Round(state.ZoomScale, 2),

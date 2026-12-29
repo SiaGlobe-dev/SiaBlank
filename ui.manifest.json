@@ -13,7 +13,8 @@
   },
   "languages": {
     "ordered": ["ru", "en", "zh"],
-    "initial": "ru"
+    "initial": "ru",
+    "presentation": "list"
   },
   "header": {
     "actions": [

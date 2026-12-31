@@ -10,7 +10,7 @@ namespace SiaBlank;
 
 /// <summary>
 /// Прикладная часть SiaBlank для SiaGlobe.UI.Kit. Здесь нет разметки, цветов, шрифтов
-/// или геометрии: только метаданные сборки, локализация, счётчик канала и запуск SiaUpdater.
+/// или геометрии: только метаданные сборки, локализация, счётчик канала и запуск SiaSetup.
 /// </summary>
 public sealed class BlankProgramHost : ISiaProgramHost
 {

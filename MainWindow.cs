@@ -30,5 +30,7 @@ public sealed class MainWindow : SiaShellWindow
 
     public bool PrivacyHidden => _privacyToggle.IsHidden;
     public SiaPrivacyToggle PrivacyToggle => _privacyToggle;
+    internal void ShowUpdateWarning(string title, string message)
+        => _ = UpdateWarningDialog.ShowAsync(this, Runtime, title, message, Services.Localizer.Instance["settings.update_ok"]);
     public void CheckUpdatesFromHeader() => InvokeCommand(SiaBuiltInCommands.UpdatesCheck);
 }

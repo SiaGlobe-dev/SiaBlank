@@ -2,7 +2,7 @@
 
 **SiaBlank** — эталонная демонстрационная программа SiaGlobe. Оболочка, шапка, подвал, темы, контролы и окно настроек собираются детерминированным Конструктором интерфейса **SiaGlobe.UI.Kit** из `C:\SiaGlobe\SiaKitsLab\Kits\SiaGlobe.UI.Kit` по декларативному `ui.manifest.json`. В самой SiaBlank остались только демонстрационная рабочая область, тексты, обработчики канала и сведения о сборке.
 
-Стек: **C# / Avalonia 12.1.4**, Windows x64, .NET 8. Сайт: https://siaplc.ru · автор: Elena Me.
+Стек: **C# / Avalonia 12.1.4**, Windows x64, .NET 10 (`net10.0`). Сайт: https://siaplc.ru · автор: Elena Me.
 
 ## Архитектура после перехода на SiaGlobe.UI.Kit
 
@@ -12,7 +12,8 @@
 - `App.axaml.cs` → `SiaManifestLoader.Load` → `SiaUiBootstrap.Use` → `SiaUiRuntime.ApplyToApplication`; `MainWindow : SiaShellWindow` получает от ядра готовые шапку, переключатели языка/темы, действия, системные кнопки и подвал. Справа в шапке устанавливается штатный `SiaPrivacyToggle(runtime)` из ядра. `Body = DemoView` — единственная прикладная разметка.
 - `BlankProgramHost : ISiaProgramHost` — тонкий прикладной слой: версия/режим/время сборки/номер книги, локализация `Localizer`, имя и счётчик канала, команда `updates.check` → существующий `UpdaterLauncher`.
 - Ядро хранит единое состояние `ui.json` (`sia.ui.state/1`) через `SiaUiStateStore`; при первом запуске импортируется прежний `config.json`. Настройки меняются через `SiaUiRuntime`, а `SiaFontRoles`, `SiaThemeRuntime` и все окна обновляются по `Changed` без пересоздания формы.
-- `DemoView.axaml(.cs)` — демонстрационное содержимое: поля, списки, слайдеры, ToggleSwitch.sia, CheckBox, RadioButton, образцы размеров шрифта, строка состояния и диагностический именованный канал. Эти элементы используют только динамические токены/классы ядра.
+- `DemoView.axaml(.cs)` — демонстрационное содержимое: поля, списки, слайдеры, ToggleSwitch.sia, CheckBox, RadioButton, образцы размеров шрифта, блок «Иконка в трее», строка состояния и диагностический именованный канал. Эти элементы используют только динамические токены/классы ядра.
+- `Services/TrayLab.cs` и `Services/TrayLabIcons.cs` — стенд из 23 кнопок: каждая создаёт отдельный значок SiaBlank и повторным нажатием убирает его. Собраны варианты из всех программ `User-Utilities`: векторный и растровый ICO, встроенные ICO, PNG, готовые файлы, `RenderTargetBitmap`, `FileStream`, отсутствие `Icon` и назначение значка до или после регистрации. Подсказка созданного значка начинается с номера кнопки; правый клик по значку убирает только его. Копии исходных ассетов лежат в `Assets/TrayLab`. Канал принимает `tray_toggle` с `id` варианта и `tray_clear`; состояние стенда возвращается в `tray_lab` ответа `state`.
 - `Services/Localizer.cs`, `Localizer.ru/en/zh.json`, `Localizer`-строки — локальные тексты; `Services/PipeServer.cs` — именованный канал `\\.\pipe\sia.blank`.
 
 Удалены локальные дубли: `MainWindow.axaml(.cs)` (оболочка), `SettingsWindow.axaml(.cs)`, `Controls/ThemeCard.cs`, `Controls/WindowChrome.cs`, `Services/ThemeManager.cs`, `Services/RuntimeSettings.cs`, `Services/UiFontScale.cs`, `Models/ThemeSpec.cs`, папка `themes/`. Снимок эталона 0.1.47 сохранён вне репозитория в `C:\ПАПКА_ДЛЯ_ИИ\migration_backup\SiaBlank_0147_src_before_UI_Kit`.
@@ -41,8 +42,8 @@
 ## Иконки и единый вход обновления
 
 - По канону `meta.standards_numbered`: **ICON-001 «Обновление»** — `circle-arrow`, **ICON-002 «Шестерёнка настроек»**, **ICON-008 «Закрыть»**. В манифесте обновление привязано к `ICON-001`/`updates.check`; ICON-008 используется только системной кнопкой закрытия.
-- Единственный UI-вход SiaUpdater — иконка действия `updates.check` в шапке `SiaShellWindow`. В «О программе и разработчик» кнопки «Проверить обновление» нет. `SiaShellWindow.InvokeCommand` делегирует команду `ISiaProgramHost.ExecuteCommand`, результат локализуется в строке состояния главного окна. Канал: `check_update` вызывает `InvokeCommand("updates.check")`; доступно при закрытых настройках.
-- Аргументы запуска SiaBlank (`--check --id SiaBlank ... --mode release ... --show`) формирует `Services/UpdaterLauncher.cs`; при отсутствии файла/ошибке возвращается локализованное сообщение.
+- Единственный UI-вход обновления — иконка действия `updates.check` в шапке `SiaShellWindow`. В «О программе и разработчик» кнопки «Проверить обновление» нет. `SiaShellWindow.InvokeCommand` делегирует команду `ISiaProgramHost.ExecuteCommand`, результат локализуется в строке состояния главного окна. Канал: `check_update` вызывает `InvokeCommand("updates.check")`; доступно при закрытых настройках.
+- Кнопка обновления запускает `SiaSetup-Utils-SiaGlobe.exe` из папки на уровень выше программы. Если установщика нет или запуск не удался, открывается предупреждение `UpdateWarningDialog` на `SiaFrameWindow`: заголовок, причина, полный ожидаемый путь и кнопка «Понятно». Для проверки отсутствующего установщика служит `check_update`; предупреждение закрывается кнопкой или Escape.
 
 ## Геометрия окна настроек
 

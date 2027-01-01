@@ -1,5 +1,6 @@
 /* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -45,6 +46,8 @@ public partial class DemoView : UserControl
     private int _pipeConnections;
     private bool _pipeActive;
     private string _pipeLastCommand = "";
+    private readonly TrayLab _trayLab;
+    private readonly Dictionary<string, Button> _trayButtons = new();
 
     public Localizer Loc => Localizer.Instance;
     public string IpcPipeName => _pipe.PipeName;
@@ -67,6 +70,9 @@ public partial class DemoView : UserControl
         AvaloniaXamlLoader.Load(this);
         _owner = owner;
         DataContext = this;
+        _trayLab = new TrayLab(Application.Current ?? throw new InvalidOperationException("SiaBlank application is not ready"));
+        BuildTrayButtons();
+        _trayLab.Changed += RefreshTrayLabUi;
         ApplyIconSize();
         UpdateValues();
         RefreshPrivacySample();
@@ -96,6 +102,8 @@ public partial class DemoView : UserControl
         _pipePulseTimer.Stop();
         _pipe.Activity -= OnPipeActivity;
         _pipe.ConnectionsChanged -= OnPipeConnectionsChanged;
+        _trayLab.Changed -= RefreshTrayLabUi;
+        _trayLab.Dispose();
         _pipe.Dispose();
     }
 
@@ -115,7 +123,55 @@ public partial class DemoView : UserControl
         RefreshPrivacySample();
         RefreshOptions();
         UpdateValues();
+        RefreshTrayLabLabels();
+        if (Txt("TrayStatusText") is { } trayStatus)
+            trayStatus.Text = _trayLab.ActiveCount == 0 ? Loc["tray.status_idle"] : Loc.Format("tray.status_active_fmt", _trayLab.ActiveCount);
     }
+
+    private void BuildTrayButtons()
+    {
+        if (this.FindControl<WrapPanel>("TrayButtonsPanel") is not { } panel) return;
+        foreach (var variant in TrayLab.Variants)
+        {
+            var button = new Button
+            {
+                Tag = variant.Id,
+                Padding = new Thickness(12, 7),
+                Margin = new Thickness(0, 0, 8, 8),
+                MinHeight = 40,
+            };
+            button.Click += OnTrayVariantClick;
+            _trayButtons[variant.Id] = button;
+            panel.Children.Add(button);
+        }
+        RefreshTrayLabLabels();
+    }
+
+    private void RefreshTrayLabLabels()
+    {
+        foreach (var (id, button) in _trayButtons)
+        {
+            if (TrayLab.Find(id) is not { } variant) continue;
+            button.Content = $"{variant.Number:00} · {Loc[$"tray.v{variant.Number:00}"]}";
+            button.Classes.Set("primary", _trayLab.IsActive(id));
+        }
+        if (Btn("TrayClearButton") is { } clear) clear.Content = Loc["tray.clear"];
+    }
+
+    private void RefreshTrayLabUi()
+    {
+        RefreshTrayLabLabels();
+        if (Btn("TrayClearButton") is { } clear) clear.IsEnabled = _trayLab.ActiveCount > 0;
+        if (Txt("TrayStatusText") is { } status)
+            status.Text = _trayLab.LastMessage.Length == 0 ? Loc["tray.status_idle"] : _trayLab.LastMessage;
+    }
+
+    private void OnTrayVariantClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string id }) _trayLab.Toggle(id);
+    }
+
+    private void OnTrayClearClick(object? sender, RoutedEventArgs e) => _trayLab.ClearAll();
 
     /// <summary>
     /// Живой пример приватности SiaGlobe.UI.Standard: закрытый глаз в правой части шапки
@@ -380,6 +436,22 @@ public partial class DemoView : UserControl
                 }
                 return BuildPipeState();
             }
+
+            case "tray_toggle":
+            case "tray_press":
+            case "tray_add":
+            {
+                string id = Arg(request, "id", "name", "value").Trim();
+                if (id.Length == 0 || TrayLab.Find(id) is null)
+                    return ErrorState(Loc.Format("tray.unknown_fmt", id));
+                _trayLab.Toggle(id);
+                return BuildPipeState();
+            }
+
+            case "tray_clear":
+            case "tray_clear_all":
+                _trayLab.ClearAll();
+                return BuildPipeState();
 
             // Диагностика без имитации мыши: поднимаем Click тех же кнопок формы настроек.
             case "zoom_step":
@@ -952,6 +1024,7 @@ public partial class DemoView : UserControl
             ["demo"] = BuildDemoState(),
             ["actions"] = new JsonArray("apply", "cancel", "small", "normal", "large", "update"),
             ["icon_sizes"] = new JsonArray(16, 24, 32, 48),
+            ["tray_lab"] = BuildTrayLabState(),
             ["pipe"] = new JsonObject
             {
                 ["name"] = _pipe.FullName,
@@ -961,6 +1034,20 @@ public partial class DemoView : UserControl
                 ["connections"] = _pipeConnections,
                 ["last_command"] = _pipeLastCommand,
             },
+        };
+    }
+
+    private JsonObject BuildTrayLabState()
+    {
+        var ids = new JsonArray();
+        foreach (string id in _trayLab.ActiveIds) ids.Add(id);
+        return new JsonObject
+        {
+            ["active_count"] = _trayLab.ActiveCount,
+            ["active_ids"] = ids,
+            ["last_message"] = _trayLab.LastMessage,
+            ["status_text"] = Txt("TrayStatusText")?.Text ?? "",
+            ["variant_count"] = TrayLab.Variants.Count,
         };
     }
 

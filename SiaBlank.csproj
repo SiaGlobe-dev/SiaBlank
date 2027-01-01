@@ -2,14 +2,14 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <AssemblyName>SiaBlank</AssemblyName>
     <RootNamespace>SiaBlank</RootNamespace>
-    <Version>0.1.62</Version>
-    <FileVersion>0.1.62</FileVersion>
-    <AssemblyVersion>0.1.62</AssemblyVersion>
+    <Version>0.1.64</Version>
+    <FileVersion>0.1.64</FileVersion>
+    <AssemblyVersion>0.1.64</AssemblyVersion>
     <Product>SiaBlank</Product>
     <FileDescription>Демо-болванка Sia: три языка, три темы и все элементы формы</FileDescription>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -35,6 +35,8 @@
   <ItemGroup>
     <Content Include="themes\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="lang\*.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\TrayLab\files\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets\TrayLab\embedded\*.ico" LogicalName="SiaBlank.TrayLab.%(Filename)%(Extension)" />
     <EmbeddedResource Include="ui.manifest.json" />
   </ItemGroup>
 </Project>

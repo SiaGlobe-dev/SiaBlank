@@ -32,6 +32,7 @@ public sealed class BlankProgramHost : ISiaProgramHost
     public void SetLanguage(string language) => Localizer.Instance.SetLanguage(language, persist: false);
     public string PipeName => ReadConfigString("pipe_name") is { Length: > 0 } value ? value : "sia.blank";
     public Func<int>? CommandCountProvider { get; set; }
+    public Action<string, string>? UpdateWarningHandler { get; set; }
     public int CommandCount => CommandCountProvider?.Invoke() ?? 0;
     public event Action<int>? CommandCountChanged { add { } remove { } }
 
@@ -53,7 +54,17 @@ public sealed class BlankProgramHost : ISiaProgramHost
         if (command != SiaBuiltInCommands.UpdatesCheck) return null;
         UpdaterLaunchResult result = UpdaterLauncher.TryLaunch();
         if (result.Started) return Localizer.Instance["settings.update_started"];
-        if (result.Missing) return Localizer.Instance["settings.updater_missing"];
+        string installer = result.UpdaterPath ?? UpdaterLauncher.CandidatePaths()[0];
+        if (result.Missing)
+        {
+            string title = Localizer.Instance["settings.update_missing_title"];
+            string message = Localizer.Instance.Format("settings.update_missing_message", installer);
+            UpdateWarningHandler?.Invoke(title, message);
+            return Localizer.Instance["settings.updater_missing"];
+        }
+        string failedTitle = Localizer.Instance["settings.update_failed_title"];
+        string failedMessage = Localizer.Instance.Format("settings.update_failed_message", installer, result.Error ?? "");
+        UpdateWarningHandler?.Invoke(failedTitle, failedMessage);
         return Localizer.Instance.Format("settings.updater_failed", result.Error ?? "");
     }
 }

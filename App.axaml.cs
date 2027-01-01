@@ -36,6 +36,7 @@ public partial class App : Application
                 Path.Combine(baseDir, "ui.json"), Path.Combine(baseDir, "config.json"));
             runtime.ApplyToApplication();
             var main = new MainWindow(runtime, host);
+            host.UpdateWarningHandler = main.ShowUpdateWarning;
             desktop.MainWindow = main;
             if (Array.Exists(Environment.GetCommandLineArgs(), argument => argument.Equals("--settings", StringComparison.OrdinalIgnoreCase)))
                 main.Opened += (_, _) => Dispatcher.UIThread.Post(main.ShowSettings, DispatcherPriority.Background);

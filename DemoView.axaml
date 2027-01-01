@@ -61,6 +61,20 @@
               </Grid>
             </controls:SiaThemeCard>
 
+            <controls:SiaThemeCard Classes="card" Padding="24,20">
+              <StackPanel Spacing="10">
+                <TextBlock Text="{Binding Loc[tray.title]}" FontSize="{DynamicResource FlFontCardTitle}" FontWeight="Bold"
+                           Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                <TextBlock Text="{Binding Loc[tray.note]}" FontSize="{DynamicResource FlFontSecondary}"
+                           Foreground="{DynamicResource FlTextBrush}" TextWrapping="Wrap"/>
+                <WrapPanel x:Name="TrayButtonsPanel" Orientation="Horizontal" Margin="0,4,0,0"/>
+                <Button x:Name="TrayClearButton" Click="OnTrayClearClick" HorizontalAlignment="Left" Padding="14,8"
+                        MinHeight="40" FontSize="{DynamicResource FlFontBody}"/>
+                <TextBlock x:Name="TrayStatusText" Text="{Binding Loc[tray.status_idle]}" FontSize="{DynamicResource FlFontSecondary}"
+                           FontWeight="Bold" Foreground="{DynamicResource FlAccentBrush}" TextWrapping="Wrap"/>
+              </StackPanel>
+            </controls:SiaThemeCard>
+
             <!-- SiaGlobe.UI.Standard: роли считаются напрямую от BaseFontSize. -->
             <controls:SiaThemeCard Classes="card" Padding="24,20">
               <StackPanel Spacing="10">

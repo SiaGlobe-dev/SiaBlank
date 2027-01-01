@@ -1,17 +1,17 @@
 /* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
 using System;
-using System.Diagnostics;
 using System.IO;
+using SiaGlobe.UI.Kit.Updates;
 
 namespace SiaBlank.Services;
 
 /// <summary>Результат открытия SiaSetup из папки комплекта.</summary>
 public sealed record UpdaterLaunchResult(bool Started, bool Missing, string? UpdaterPath, string? Error);
 
-/// <summary>SiaBlank открывает SiaSetup-Utils-SiaGlobe.exe из родительской папки комплекта.</summary>
+/// <summary>SiaBlank открывает именной SiaSetup-System-Utilities-SiaGlobe.exe из родительской папки комплекта.</summary>
 public static class UpdaterLauncher
 {
-    public const string SetupFileName = "SiaSetup-Utils-SiaGlobe.exe";
+    public const string SetupFileName = "SiaSetup-System-Utilities-SiaGlobe.exe";
 
     public static string BuildMode
     {
@@ -45,21 +45,14 @@ public static class UpdaterLauncher
 
     public static UpdaterLaunchResult TryLaunch()
     {
-        string path = CandidatePaths()[0];
-        if (!File.Exists(path)) return new UpdaterLaunchResult(false, true, null, null);
-        try
+        SiaSetupLaunchResult result = SiaSetupLauncher.TryLaunch(AppContext.BaseDirectory, SetupFileName);
+        return result.Outcome switch
         {
-            Process.Start(new ProcessStartInfo(path)
-            {
-                WorkingDirectory = InstallDirectory,
-                UseShellExecute = true
-            });
-            return new UpdaterLaunchResult(true, false, path, null);
-        }
-        catch (Exception ex)
-        {
-            return new UpdaterLaunchResult(false, false, path, ex.Message);
-        }
+            SiaSetupLaunchOutcome.Started => new UpdaterLaunchResult(true, false, result.ExpectedPath, null),
+            SiaSetupLaunchOutcome.Missing => new UpdaterLaunchResult(false, true, result.ExpectedPath, null),
+            SiaSetupLaunchOutcome.Cancelled => new UpdaterLaunchResult(false, false, result.ExpectedPath, "запуск отменён в UAC"),
+            _ => new UpdaterLaunchResult(false, false, result.ExpectedPath, result.Error),
+        };
     }
 
     /// <summary>Аргументы не передаются: SiaSetup сам показывает выбор обновлений.</summary>

@@ -172,7 +172,7 @@
     "settings.updater_failed": "Не удалось запустить SiaSetup: {0}",
     "settings.update_missing_title": "Установщик обновления не найден",
     "settings.update_failed_title": "Не удалось запустить установщик",
-    "settings.update_missing_message": "Кнопка «Обновить» запускает SiaSetup-Utils-SiaGlobe.exe из папки на уровень выше программы.\n\nПоложите установщик сюда:\n{0}\n\nПосле этого нажмите «Обновить» ещё раз.",
+    "settings.update_missing_message": "Кнопка «Обновить» запускает SiaSetup.exe из папки на уровень выше программы.\n\nПоложите установщик сюда:\n{0}\n\nПосле этого нажмите «Обновить» ещё раз.",
     "settings.update_failed_message": "Не удалось запустить установщик:\n{0}\n\nОшибка: {1}",
     "settings.update_ok": "Понятно",
     "settings.px_fmt": "{0} px",

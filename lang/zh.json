@@ -172,7 +172,7 @@
     "settings.updater_failed": "无法启动 SiaSetup：{0}",
     "settings.update_missing_title": "未找到更新安装程序",
     "settings.update_failed_title": "无法启动安装程序",
-    "settings.update_missing_message": "“更新”按钮会从程序上一级文件夹启动 SiaSetup-Utils-SiaGlobe.exe。\n\n请将安装程序放在这里：\n{0}\n\n然后再次点击“更新”。",
+    "settings.update_missing_message": "“更新”按钮会从程序上一级文件夹启动 SiaSetup.exe。\n\n请将安装程序放在这里：\n{0}\n\n然后再次点击“更新”。",
     "settings.update_failed_message": "无法启动安装程序：\n{0}\n\n错误：{1}",
     "settings.update_ok": "知道了",
     "settings.px_fmt": "{0} px",

@@ -53,7 +53,7 @@ public sealed class BlankProgramHost : ISiaProgramHost
     {
         if (command != SiaBuiltInCommands.UpdatesCheck) return null;
         SiaGlobe.UI.Kit.Updates.SiaSetupLaunchResult launch = SiaGlobe.UI.Kit.Updates.SiaSetupLauncher.TryLaunch(
-            AppContext.BaseDirectory, "SiaSetup-System-Utilities-SiaGlobe.exe");
+            AppContext.BaseDirectory, "SiaSetup.exe");
         if (launch.Started) return Localizer.Instance["settings.update_started"];
         SiaGlobe.UI.Kit.Windows.SiaUpdateNoticeWindow.ShowForActive(launch);
         return SiaGlobe.UI.Kit.Windows.SiaUpdateNoticeWindow.MessageForActive(launch);

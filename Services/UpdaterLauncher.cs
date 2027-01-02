@@ -8,10 +8,10 @@ namespace SiaBlank.Services;
 /// <summary>Результат открытия SiaSetup из папки комплекта.</summary>
 public sealed record UpdaterLaunchResult(bool Started, bool Missing, string? UpdaterPath, string? Error);
 
-/// <summary>SiaBlank открывает именной SiaSetup-System-Utilities-SiaGlobe.exe из родительской папки комплекта.</summary>
+/// <summary>SiaBlank открывает универсальный SiaSetup.exe из родительской папки комплекта.</summary>
 public static class UpdaterLauncher
 {
-    public const string SetupFileName = "SiaSetup-System-Utilities-SiaGlobe.exe";
+    public const string SetupFileName = "SiaSetup.exe";
 
     public static string BuildMode
     {
@@ -34,7 +34,7 @@ public static class UpdaterLauncher
         }
     }
 
-    /// <summary>Единственный кандидат — именной установщик в папке комплекта.</summary>
+    /// <summary>Единственный кандидат — универсальный установщик в папке комплекта.</summary>
     public static string[] CandidatePaths() => new[] { Path.Combine(InstallDirectory, SetupFileName) };
 
     public static string? FindUpdater()

@@ -172,7 +172,7 @@
     "settings.updater_failed": "Could not start SiaSetup: {0}",
     "settings.update_missing_title": "Update installer not found",
     "settings.update_failed_title": "Could not start the installer",
-    "settings.update_missing_message": "The Update button starts SiaSetup-Utils-SiaGlobe.exe from the folder one level above the program.\n\nPut the installer here:\n{0}\n\nThen press Update again.",
+    "settings.update_missing_message": "The Update button starts SiaSetup.exe from the folder one level above the program.\n\nPut the installer here:\n{0}\n\nThen press Update again.",
     "settings.update_failed_message": "Could not start the installer:\n{0}\n\nError: {1}",
     "settings.update_ok": "OK",
     "settings.px_fmt": "{0} px",
